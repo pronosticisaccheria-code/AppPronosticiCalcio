@@ -14,11 +14,11 @@ Account di test: **A** admin/proprietario, **B** giocatore, **C** non in whiteli
 
 ## Fase 1 — Foglio e sincronizzazione
 - [x] 1.1 👤 Caricare su Drive il foglio automatico e convertirlo in Google Sheet (File → Salva come Fogli Google) + script collegato; collegare `backend/` con clasp.
-- [ ] 1.2 `setup()` idempotente: schede, intestazioni, valori di default in Config.
+- [x] 1.2 `setup()` idempotente (`backend/main.js`): controlla schede e intestazioni, aggiunge le chiavi mancanti di Config, installa il trigger. Eseguito: tutte le schede ok. (Creare da zero schede e formule non è previsto: per la consegna si ricarica il foglio modello vuoto.)
 - [x] 1.3 👤 Chiave football-data.org nelle Script Properties (`FOOTBALL_DATA_TOKEN`).
-- [ ] 1.4 (accesso verificato anche da Apps Script con `checkSetup()`: schede e proprietà ok, HTTP 200, 377 risultati uguali, 3 diverse = partite della 16ª già giocate) Client football-data secondo INIT §5 (`GET /v4/competitions/SA/matches?season=<anno>`, header `X-Auth-Token`), gestione 429/403, log.
-- [ ] 1.5 `syncMatches()`: aggiorna o inserisce per matchId, rispetta `manualOverride`, gestisce i rinvii. Alla prima esecuzione rimappa i matchId provvisori sugli ID API (INIT §3, D-15) anche in `Predictions`.
-- [ ] 1.6 Installazione del trigger da codice (senza duplicati).
+- [x] 1.4 (scritto in `backend/footballData.js`; accesso verificato anche da Apps Script con `checkSetup()`: schede e proprietà ok, HTTP 200, 377 risultati uguali, 3 diverse = partite della 16ª già giocate) Client football-data secondo INIT §5 (`GET /v4/competitions/SA/matches?season=<anno>`, header `X-Auth-Token`), gestione 429/403, log.
+- [x] 1.5 Sync (`backend/sync.js`; dall'editor `syncPreview()` = simulazione, `syncNow()` = reale): aggiorna o inserisce per matchId, rispetta `manualOverride`, gestisce i rinvii. Alla prima esecuzione rimappa i matchId provvisori sugli ID API (INIT §3, D-15) anche in `Predictions`. Logica testata in locale su dati veri (19 controlli ok: 380 ID e 1.108 pronostici rimappati, seconda esecuzione senza modifiche, override, annullate, nuove partite, decisione del trigger).
+- [x] 1.6 Trigger `syncTick` ogni `syncEveryMinutes` (15): chiama l'API solo se una partita è iniziata da meno di 24 h e non è ancora chiusa, più un giro al giorno dopo le 4:00; `stopSync()` lo rimuove.
 
 ✅ Accettazione: `Matches` contiene tutta la stagione con i risultati giocati; `setup()` e `syncMatches()` lanciate due volte non creano duplicati; un solo trigger; chiave sbagliata → riga ERROR nel Log, foglio intatto; `manualOverride` rispettato.
 
@@ -75,6 +75,9 @@ Manutenzione: nuova stagione → `season` in Config + `syncMatches()`; nuovo ami
 ---
 
 ## Diario (la voce più recente in cima)
+**2026-12-19** — `setup()` eseguito: schede ok, trigger creato (ogni 15 minuti). Fase 1 completata; resta da osservare nel Log la prima riga "trigger: …". Prossimo passo: Fase 2 (router, auth, azioni, deploy web app).
+**2026-12-19** — `syncPreview()` e `syncNow()` eseguiti: 380 partite con ID API, orari e stemmi; 1.108 pronostici ricollegati (0 orfani); 3 risultati nuovi della 16ª (Milan-Como in corso, senza gol); classifica coerente. Bonus impostato in Config (70 segni, 20 punti). Prossimo passo 👤: `setup()`.
+**2026-12-19** — Scelte della sync confermate (trigger 15 min + giro notturno; gol solo a partita finita; rinvii/annullate come Q-09). Scritti `sheets.js`, `footballData.js`, `sync.js`, `main.js`, aggiunto lo scope `script.scriptapp`; caricati con `clasp push`. Prossimo passo 👤: Config `syncEveryMinutes` = 15 → `syncPreview()` → copia di backup del foglio → `syncNow()` → controlli → `setup()`.
 **2026-12-19** — `checkSetup()` eseguito dall'utente: tutto ok. Al primo avvio Google mostra l'avviso "app non verificata" (normale per uno script proprio: lo vede solo l'admin, gli amici mai). Soprannomi degli amici rimossi dai documenti (repo pubblico). D-16 accettata: la sync tiene aggiornati gli orari.
 **2026-12-19** — Verificata l'API: SA nel piano gratuito, 380 partite, orari/stati/stemmi/risultati; tutte le partite del foglio trovate e 150 risultati identici. Header reale `X-Requests-Available-Minute`. Preparato il repo: `.gitignore` (esclude `sheet/` e `.clasp.json`), README, `frontend/privacy.html`, `backend/` collegato con clasp (Script ID nel `.clasp.json` locale), manifest con scope minimi, `diagnostics.js` (solo lettura) caricato con `clasp push`. Nessun commit. Prossimo passo: l'utente esegue `checkSetup()` dall'editor; poi Fase 1.2+.
 **2026-12-19** — Utente GitHub `giorgioromano` → sito `https://giorgioromano.github.io/AppScommesseCalcio/`. Client ID (pubblico): `1072396755185-3rkq6s2t2i88dn0uu85j4kn58n9h3nuo.apps.googleusercontent.com` → va in `frontend/config.js`. Per pubblicare l'app Google chiede il branding completo: home page + link privacy (`privacy.html` da creare) + dominio autorizzato `giorgioromano.github.io`.

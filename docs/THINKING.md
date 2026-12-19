@@ -37,8 +37,8 @@ Le decisioni non si cancellano: se una cambia, se ne aggiunge una nuova con "Sos
 | Q-11 | Spareggio in classifica: punti, poi numero di esatti? | 3.3 | RISPOSTA: sì, punti → esatti → ordine di Users |
 | Q-12 | Sassuolo–Lazio (giornata 9) risulta 2-6 nel vecchio foglio: è corretto? Un pronostico scritto "2.2" (Fiorentina–Torino) interpretato come 2-2 | Dati storici | RISPOSTA: 2-6 corretto (il giocatore che aveva pronosticato la vittoria in trasferta prende il punto del segno); "2.2" = 2-2 confermato |
 | Q-08 | Stile grafico preferito (colori, tema scuro)? | 4.1 | APERTA |
-| Q-09 | Rinvio di una partita: il pronostico resta valido o si riapre? | Punteggio | APERTA |
+| Q-09 | Rinvio di una partita: il pronostico resta valido o si riapre? | Punteggio | RISPOSTA: rinviata → pronostico valido, il blocco segue il nuovo orario (POSTPONED senza nuova data = aperta); annullata → gol vuoti, 0 punti a tutti; a tavolino → risultato API o manualOverride. Gol scritti solo a partita finita, niente live |
 | Q-13 | Bonus segni di fase: quante soglie, quanti segni giusti per ciascuna, quanti punti? Si contano anche gli esatti come segni? Conta nella classifica di fase e nella Generale? Si assegna a fine fase o appena raggiunto? | Punteggio, foglio | RISPOSTA: soglia unica in Config; esatti contano come segni; vale nella classifica di fase e nella Generale; assegnato appena raggiunta la soglia |
-| Q-14 | Valori del bonus: quanti segni giusti per la soglia e quanti punti? | Config | APERTA (campi vuoti = bonus disattivato) |
+| Q-14 | Valori del bonus: quanti segni giusti per la soglia e quanti punti? | Config | RISPOSTA: impostati in Config dall'utente: soglia 70 segni, 20 punti |
 
 Quando una domanda riceve risposta: scrivere qui la risposta (`RISPOSTA: ...`) e aggiornare INIT.
