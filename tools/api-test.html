@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Prova API (sviluppo)</title>
+  <script src="https://accounts.google.com/gsi/client" async></script>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 900px; margin: 1rem auto; padding: 0 1rem; }
+    label { display: block; margin: .5rem 0 .2rem; font-weight: 600; }
+    input, textarea { width: 100%; box-sizing: border-box; font: inherit; padding: .4rem; }
+    button { margin: .3rem .3rem .3rem 0; padding: .4rem .8rem; font: inherit; }
+    pre { background: #f4f4f4; padding: .8rem; overflow: auto; max-height: 60vh; white-space: pre-wrap; }
+    .row { display: flex; gap: .5rem; flex-wrap: wrap; align-items: end; }
+    .row > div { flex: 1; min-width: 120px; }
+  </style>
+</head>
+<body>
+  <h1>Prova API</h1>
+  <p>Pagina di sviluppo: si apre da <code>http://localhost:5500/api-test.html</code>. Nessun dato viene salvato fuori dal browser, tranne i due campi qui sotto (nel browser stesso).</p>
+
+  <label for="clientId">Google Client ID</label>
+  <input id="clientId" autocomplete="off">
+  <label for="scriptUrl">URL della web app (termina con /exec)</label>
+  <input id="scriptUrl" autocomplete="off">
+  <p><button id="init">Salva e mostra il pulsante di login</button></p>
+  <div id="gsi"></div>
+  <p id="who">Non hai fatto il login.</p>
+
+  <div class="row">
+    <div><label for="matchday">Giornata</label><input id="matchday" type="number" min="1" max="38"></div>
+    <div><label for="matchId">matchId</label><input id="matchId" type="number"></div>
+    <div><label for="predHome">Gol casa</label><input id="predHome" type="number" min="0" max="20"></div>
+    <div><label for="predAway">Gol trasferta</label><input id="predAway" type="number" min="0" max="20"></div>
+  </div>
+  <p>
+    <button data-action="ping">ping</button>
+    <button data-action="bootstrap">bootstrap</button>
+    <button data-action="getMatchday">getMatchday</button>
+    <button data-action="savePrediction">savePrediction</button>
+    <button data-action="getLeaderboard">getLeaderboard</button>
+    <button data-action="adminSync">adminSync</button>
+    <button data-action="badToken">token falso</button>
+  </p>
+  <pre id="out"></pre>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+    let idToken = '';
+    $('clientId').value = localStorage.getItem('dev.clientId') || '';
+    $('scriptUrl').value = localStorage.getItem('dev.scriptUrl') || '';
+
+    const intOrUndefined = (id) => ($(id).value === '' ? undefined : Number($(id).value));
+
+    $('init').addEventListener('click', () => {
+      localStorage.setItem('dev.clientId', $('clientId').value.trim());
+      localStorage.setItem('dev.scriptUrl', $('scriptUrl').value.trim());
+      google.accounts.id.initialize({
+        client_id: $('clientId').value.trim(),
+        callback: (response) => {
+          idToken = response.credential;
+          const claims = JSON.parse(atob(idToken.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
+          $('who').textContent = `Login come ${claims.email} (token valido fino alle ${new Date(claims.exp * 1000).toLocaleTimeString()})`;
+        },
+      });
+      google.accounts.id.renderButton($('gsi'), { theme: 'outline', size: 'large' });
+    });
+
+    const call = async (action, payload, token) => {
+      const started = performance.now();
+      $('out').textContent = `${action}...`;
+      try {
+        const res = await fetch($('scriptUrl').value.trim(), {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action, idToken: token, payload }),
+        });
+        const json = await res.json();
+        $('out').textContent = `${action} (${Math.round(performance.now() - started)} ms)\n${JSON.stringify(json, null, 2)}`;
+      } catch (e) {
+        $('out').textContent = `${action}: errore di rete ${e.message}`;
+      }
+    };
+
+    document.querySelectorAll('[data-action]').forEach((button) => button.addEventListener('click', () => {
+      const action = button.dataset.action;
+      const payload = {
+        bootstrap: { matchday: intOrUndefined('matchday') },
+        getMatchday: { matchday: intOrUndefined('matchday') },
+        savePrediction: { matchId: intOrUndefined('matchId'), predHome: intOrUndefined('predHome'), predAway: intOrUndefined('predAway') },
+      }[action] || {};
+      if (action === 'badToken') return call('bootstrap', {}, 'x'.repeat(200));
+      return call(action, payload, idToken);
+    }));
+  </script>
+</body>
+</html>

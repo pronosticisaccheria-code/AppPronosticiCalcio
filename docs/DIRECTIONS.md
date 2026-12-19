@@ -17,13 +17,13 @@
 
 ## Backend (Apps Script)
 - Runtime V8. Lo scope è globale e condiviso tra i file: un oggetto namespace per file (es. `Auth`, `Sheets`, `Sync`, `Scoring`).
-- Un file per responsabilità: router, auth, sheets, matches, predictions, scoring, sync, setup.
+- Un file per responsabilità: api (router), auth, store (cache), sheets, matches, predictions, leaderboard, footballData, sync, main (setup e funzioni da editor).
 - Letture/scritture in blocco (`getValues`/`setValues`), mai cella per cella in un ciclo.
-- `LockService` su ogni scrittura con controllo-poi-scrittura (timeout breve → `BUSY`); `CacheService` per i token e la classifica.
+- `LockService` su ogni scrittura con controllo-poi-scrittura (timeout breve → `BUSY`); `CacheService` per la verifica dei token e per la copia dei dati (`Store`, THINKING D-20): ogni nuova scrittura sul foglio deve correggere o invalidare la copia.
 - Date sempre in UTC (`toISOString()`). `setup()` e i trigger devono essere idempotenti.
 - Scope OAuth minimi dichiarati in `appsscript.json`.
 - **Parametri di gioco mai scritti nel codice**: punti, bonus, fasi, blocco, stagione si leggono da `Config`/`Phases` (con cache breve), così l'admin li cambia dal Google Sheet senza toccare il codice. Una nuova *regola* (non un nuovo valore) richiede invece una modifica al codice + nuova versione del deployment, e va aggiunta anche in `Config` come parametro quando possibile.
-- La logica dei punti sta in un solo modulo puro; nessuna logica affidata alle formule del foglio.
+- Punti e classifiche si calcolano solo nelle formule del foglio (THINKING D-18): il backend li legge, non li ricalcola. Le formule non contengono valori fissi: leggono `Config`/`Phases`.
 
 ## Frontend
 - Statico, nessuna build obbligatoria, librerie da CDN con versione fissata.

@@ -5,6 +5,7 @@
  *   syncNow()      real sync now
  *   stopSync()     removes the sync trigger
  *   syncTick()     trigger handler, do not run by hand
+ *   onEdit()       simple trigger: a manual edit of the sheet drops the API cache
  */
 const Setup = (() => {
   // Built lazily: Apps Script may load main.js before sync.js.
@@ -39,6 +40,43 @@ const Setup = (() => {
     return removed;
   };
 
+  /** Rewrites the Predictions point formulas so that they read pointsSign/pointsExact from Config (THINKING D-18). */
+  const fixPointFormulas = () => {
+    const sheet = Sheets.sheet('Predictions');
+    const { col } = Sheets.readRange('Predictions', sheet.getLastColumn());
+    const needed = ['predHome', 'predAway', 'homeGoals', 'awayGoals', 'pointsSign', 'pointsExact'];
+    const absent = needed.filter((n) => col[n] === undefined);
+    if (absent.length) return `Predictions: colonne mancanti per le formule dei punti: ${absent.join(', ')}`;
+    // A1 notation, same style as the original sheet formulas.
+    const letter = (name) => String.fromCharCode(65 + col[name]);
+    const fromConfig = (key) => `INDEX(Config!$B$1:$B$200,MATCH("${key}",Config!$A$1:$A$200,0))`;
+    const build = (i) => {
+      const [ph, pa, hg, ag] = ['predHome', 'predAway', 'homeGoals', 'awayGoals'].map((n) => `${letter(n)}${i}`);
+      const empty = `OR(${ph}="",${pa}="",${hg}="",${ag}="")`;
+      return [
+        `=IF(${empty},0,IF(SIGN(${ph}-${pa})=SIGN(${hg}-${ag}),${fromConfig('pointsSign')},0))`,
+        `=IF(${empty},0,IF(AND(${ph}=${hg},${pa}=${ag}),${fromConfig('pointsExact')},0))`,
+      ];
+    };
+    const n = sheet.getLastRow() - 1;
+    if (n < 1) return 'Predictions: nessuna riga';
+    const wanted = Array.from({ length: n }, (_, k) => build(k + 2));
+    const signRange = sheet.getRange(2, col.pointsSign + 1, n, 1);
+    const exactRange = sheet.getRange(2, col.pointsExact + 1, n, 1);
+    const same = (range, j) => range.getFormulas().every(([f], k) => f.replace(/\s/g, '') === wanted[k][j]);
+    const broken = /^#/.test(signRange.getCell(1, 1).getDisplayValue()) || /^#/.test(exactRange.getCell(1, 1).getDisplayValue());
+    if (!broken && same(signRange, 0) && same(exactRange, 1)) return 'Predictions: formule dei punti gia collegate a Config';
+    signRange.setFormulas(wanted.map((w) => [w[0]]));
+    exactRange.setFormulas(wanted.map((w) => [w[1]]));
+    SpreadsheetApp.flush();
+    // A spreadsheet in a locale with ";" separators may refuse formulas written by code (seen with it_IT).
+    if (/^#/.test(signRange.getCell(1, 1).getDisplayValue())) {
+      return `ERRORE Predictions: le formule dei punti non sono state accettate (impostazioni internazionali del foglio: ${SpreadsheetApp.getActive().getSpreadsheetLocale()}). `
+        + 'Impostare File > Impostazioni > Impostazioni internazionali = Stati Uniti e rieseguire setup().';
+    }
+    return `Predictions: formule dei punti collegate a Config (${n} righe)`;
+  };
+
   const run = () => {
     const out = [];
     const ss = SpreadsheetApp.getActive();
@@ -56,12 +94,15 @@ const Setup = (() => {
     if (toAdd.length) Sheets.sheet('Config').getRange(Sheets.sheet('Config').getLastRow() + 1, 1, toAdd.length, 3).setValues(toAdd);
     out.push(toAdd.length ? `Config: aggiunte ${toAdd.map(([k]) => k).join(', ')}` : 'Config: tutte le chiavi presenti');
 
+    out.push(fixPointFormulas());
+
     const wanted = Number((toAdd.find(([k]) => k === 'syncEveryMinutes') || [])[1] || cfg.syncEveryMinutes);
     const minutes = ALLOWED_MINUTES.includes(wanted) ? wanted : 15;
     if (minutes !== wanted) out.push(`syncEveryMinutes=${cfg.syncEveryMinutes} non valido (ammessi ${ALLOWED_MINUTES.join(', ')}): uso 15`);
     const removed = removeTriggers();
     ScriptApp.newTrigger(TRIGGER_HANDLER).timeBased().everyMinutes(minutes).create();
     out.push(`Trigger: ${removed ? `sostituito (${removed} vecchio/i rimosso/i)` : 'creato'}, controllo ogni ${minutes} minuti`);
+    Store.invalidate();
     Sheets.log('INFO', 'setup', out.join(' | '));
     return out.join('\n');
   };
@@ -94,4 +135,9 @@ function syncTick() {
     Sheets.log('ERROR', 'trigger', e.message);
     throw e;
   }
+}
+
+/** Simple trigger: any manual edit (Config, Users, manualOverride, ...) must be visible in the app at once. */
+function onEdit() {
+  Store.invalidate();
 }

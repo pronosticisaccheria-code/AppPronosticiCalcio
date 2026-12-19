@@ -76,9 +76,11 @@ Stati partita dell'API: SCHEDULED, TIMED, IN_PLAY, PAUSED, FINISHED, POSTPONED, 
 | `bootstrap` | matchday? | me, config, giornata corrente con partite e miei pronostici, classifica sintetica, serverTimeUtc |
 | `getMatchday` | matchday | partite con `locked` (calcolato dal server), mio pronostico, miei punti, pronostici altrui **solo se locked** |
 | `savePrediction` | matchId, predHome, predAway | pronostico salvato (interi 0–20, partita non bloccata) |
-| `getLeaderboard` | upToMatchday? | righe ordinate con punti, statistiche, variazione di posizione |
-| `adminSync` (admin) | — | partite aggiornate |
+| `getLeaderboard` | — | tabelle Generale, Apertura, Clausura lette dalla scheda `Leaderboard` (pos, nickname, punti, esatti, segni, bonus, `me`) |
+| `adminSync` (admin) | — | resoconto della sincronizzazione |
 | `adminUpsertUser` (admin, fase 5) | email, nickname, role, active | utente |
+
+Blocco e giornata corrente: THINKING D-19. Punti: letti dalle colonne calcolate di `Predictions` (D-18). `lastLoginAt` si aggiorna a ogni `bootstrap`.
 
 Le modifiche all'API si scrivono prima qui, poi nel backend, poi nel frontend.
 
@@ -103,7 +105,7 @@ Le modifiche all'API si scrivono prima qui, poi nel backend, poi nel frontend.
 - Il pronostico si chiude **all'inizio della singola partita**.
 - Due classifiche separate per **fase**: Apertura (giornate 1–19) e Clausura (20–38), più una Generale. Si possono aggiungere giocatori a stagione in corso: per le giornate precedenti hanno semplicemente 0.
 - Spareggi (confermati): 1) punti, 2) numero di risultati esatti della stessa fase, 3) ordine di `Users`.
-- **Bonus segni di fase (CONFERMATO)**: chi in una fase (Apertura o Clausura) raggiunge almeno `bonusSignsThreshold` segni giusti riceve `bonusPoints` punti, **una volta per fase**, assegnati **appena raggiunge la soglia**. I risultati esatti contano come segni giusti. Il bonus conta sia nella classifica di fase sia nella Generale. Soglia unica per entrambe le fasi, configurabile in `Config`; se la soglia o i punti sono vuoti il bonus è disattivato. Valori da decidere (THINKING Q-14).
+- **Bonus segni di fase (CONFERMATO)**: chi in una fase (Apertura o Clausura) raggiunge almeno `bonusSignsThreshold` segni giusti riceve `bonusPoints` punti, **una volta per fase**, assegnati **appena raggiunge la soglia**. I risultati esatti contano come segni giusti. Il bonus conta sia nella classifica di fase sia nella Generale. Soglia unica per entrambe le fasi, configurabile in `Config`; se la soglia o i punti sono vuoti il bonus è disattivato. Valori attuali in Config: soglia 70, 20 punti (THINKING Q-14).
 - Partite rinviate/annullate/a tavolino: vedi THINKING Q-09.
 
 Casi di test:

@@ -24,10 +24,10 @@ Account di test: **A** admin/proprietario, **B** giocatore, **C** non in whiteli
 
 ## Fase 2 — Backend API e autenticazione
 - [x] 2.1 👤 Progetto Google Cloud (pubblicata In produzione, nessuna verifica richiesta): consenso Esterno, In produzione, scope base; Client ID "Applicazione web" con origini `https://<utente>.github.io`, `http://localhost`, `http://localhost:5500` (nessun redirect URI, nessun logo per evitare la verifica); Client ID nelle Script Properties.
-- [ ] 2.2 Router `doPost`/`doGet` con il formato di INIT §4 ed errori centralizzati.
-- [ ] 2.3 Auth: verifica token (`aud`, `iss`, `exp`, `email_verified`) + cache + whitelist + `lastLoginAt`.
-- [ ] 2.4 Azioni `ping`, `bootstrap`, `getMatchday`, `savePrediction` (blocco al kickoff, LockService).
-- [ ] 2.5 👤 Deploy web app: Esegui come Me, accesso Chiunque → URL `/exec`.
+- [x] 2.2 Router `doPost`/`doGet` (`api.js`) con il formato di INIT §4 ed errori centralizzati. Scritto e testato in locale.
+- [x] 2.3 Auth (`auth.js`): verifica token (`aud`, `iss`, `exp`, `email_verified`) + cache + whitelist + `lastLoginAt`. Verificato con gli account B e C.
+- [x] 2.4 Azioni `ping`, `bootstrap`, `getMatchday`, `savePrediction` (blocco al kickoff, LockService), `getLeaderboard`, `adminSync` (`views.js`, `matches.js`, `predictions.js`, `leaderboard.js`). Logica pura testata in locale (blocco, giornata corrente, validazione, visibilità, classifica). Pagina di prova: `tools/api-test.html` servita su `http://localhost:5500`.
+- [x] 2.5 👤 Deploy web app: Esegui come Me, accesso Chiunque → URL `/exec`.
 
 ✅ Accettazione:
 - Senza token / token falso / `aud` diverso → `INVALID_TOKEN`; C oppure B con active = FALSE → `NOT_AUTHORIZED`.
@@ -37,9 +37,9 @@ Account di test: **A** admin/proprietario, **B** giocatore, **C** non in whiteli
 - Payload non validi (negativi, decimali, stringhe, > 20, campi mancanti) → `VALIDATION`.
 
 ## Fase 3 — Punteggio e classifica
-- [ ] 3.1 Modulo di punteggio unico e puro, conforme a INIT §6.
-- [ ] 3.2 Funzione di test con la tabella di casi di INIT §6.
-- [ ] 3.3 `getLeaderboard` con cache invalidata dopo ogni sync.
+- [x] 3.1 Formule dei punti in Predictions che leggono `Config` (D-18), corrette da `setup()` (verificato: foglio senza errori dopo il passaggio a locale Stati Uniti).
+- [x] 3.2 Verifica delle formule con la tabella di casi di INIT §6 (motore di calcolo in locale: tutti i casi ok; punti reali controllati a mano nel bootstrap).
+- [x] 3.3 `getLeaderboard` che legge la scheda `Leaderboard`.
 
 ✅ Accettazione: tutti i casi di test passano; i punti coincidono con quelli del vecchio Excel sugli stessi dati.
 
@@ -63,7 +63,7 @@ Account di test: **A** admin/proprietario, **B** giocatore, **C** non in whiteli
 
 ## Fase 6 — Consegna (installazione da zero sugli account del gruppo)
 - [ ] 6.1 👤 Account Google dedicato del gruppo + GitHub + football-data.org.
-- [ ] 6.2 👤 Nuovo Sheet + script → `.clasp.json` con il nuovo Script ID → `clasp push` → Script Properties → eseguire `setup()` → compilare `Users`.
+- [ ] 6.2 👤 Nuovo Sheet (Impostazioni internazionali = **Stati Uniti**, fuso Europa/Roma) + script → `.clasp.json` con il nuovo Script ID → `clasp push` → Script Properties → eseguire `setup()` → compilare `Users`.
 - [ ] 6.3 👤 Progetto Cloud + Client ID (come 2.1) → Script Properties e `config.js`.
 - [ ] 6.4 👤 Deploy web app → `SCRIPT_URL` in `config.js`. Ad ogni modifica: Gestisci deployment → Nuova versione (l'URL resta uguale).
 - [ ] 6.5 👤 Repo pubblico + Pages (Source: GitHub Actions).
@@ -75,6 +75,9 @@ Manutenzione: nuova stagione → `season` in Config + `syncMatches()`; nuovo ami
 ---
 
 ## Diario (la voce più recente in cima)
+**2026-12-19** — Prove della Fase 2 superate dall'utente (bootstrap, salvataggio e modifica, LOCKED, VALIDATION, FORBIDDEN, INVALID_TOKEN, NOT_AUTHORIZED). Tempi 1,1–4,5 s → aggiunta la cache dei dati (D-20), testata in locale e caricata. Misurato: ~1,2 s con la cache (5,8 s solo alla prima richiesta, che la ricostruisce). Fase 2 completata. Verificato anche il rinnovo della cache dopo una modifica a mano (`appTitle`).
+**2026-12-19** — Bootstrap funziona (login, whitelist, giornata, blocchi, visibilità). Problema: le formule dei punti scritte da `setup()` davano `#ERROR!` perché il foglio in locale it_IT interpreta le formule scritte dal codice con `;`. Soluzione: foglio in locale Stati Uniti; `setup()` ora segnala l'errore invece di lasciarlo passare. Rieseguito: formule ok, nessun errore nel foglio.
+**2026-12-19** — Fase 2 scritta e caricata con `clasp push`: router, auth, azioni, classifica letta dal foglio (D-18), regole di blocco (D-19); `setup()` collega le formule dei punti a Config. Prossimo passo 👤: `setup()` → deploy web app → email dell'account B in Users → prove con `tools/api-test.html`.
 **2026-12-19** — `setup()` eseguito: schede ok, trigger creato (ogni 15 minuti). Fase 1 completata; resta da osservare nel Log la prima riga "trigger: …". Prossimo passo: Fase 2 (router, auth, azioni, deploy web app).
 **2026-12-19** — `syncPreview()` e `syncNow()` eseguiti: 380 partite con ID API, orari e stemmi; 1.108 pronostici ricollegati (0 orfani); 3 risultati nuovi della 16ª (Milan-Como in corso, senza gol); classifica coerente. Bonus impostato in Config (70 segni, 20 punti). Prossimo passo 👤: `setup()`.
 **2026-12-19** — Scelte della sync confermate (trigger 15 min + giro notturno; gol solo a partita finita; rinvii/annullate come Q-09). Scritti `sheets.js`, `footballData.js`, `sync.js`, `main.js`, aggiunto lo scope `script.scriptapp`; caricati con `clasp push`. Prossimo passo 👤: Config `syncEveryMinutes` = 15 → `syncPreview()` → copia di backup del foglio → `syncNow()` → controlli → `setup()`.

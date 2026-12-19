@@ -215,6 +215,7 @@ const Sync = (() => {
       }
       if (predRemap.count) pred.sheet.getRange(2, predCol + 1, predRemap.values.length, 1).setValues(predRemap.values);
       SpreadsheetApp.flush();
+      Store.invalidate(); // results changed: points and leaderboards must be re-read
 
       PropertiesService.getScriptProperties().setProperty('LAST_SYNC', nowIso);
       Sheets.log(result.missing.length ? 'WARN' : 'INFO', source, report);
