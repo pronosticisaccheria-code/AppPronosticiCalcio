@@ -1,0 +1,84 @@
+# STEPS — Roadmap, test e diario
+
+Regole: uno step alla volta e in ordine. Uno step si spunta `[x]` solo quando i criteri di accettazione sono verificati. 👤 = azione manuale dell'utente: il modello dà istruzioni numerate e precise e aspetta la conferma. A fine sessione si aggiorna il **Diario** in fondo.
+
+Account di test: **A** admin/proprietario, **B** giocatore, **C** non in whitelist.
+
+## Fase 0 — Preparazione
+- [x] 0.1 Leggere il vecchio foglio e compilare INIT §6 Punteggio; farlo confermare.
+- [x] 0.1b Creare il foglio automatico con la nuova struttura e lo storico migrato (`sheet/Pronostici Serie A 2026-2027 - automatico v2.xlsx`, con il bonus).
+- [x] 0.2 Chiudere le domande bloccanti in THINKING (Q-01, Q-02, Q-03, Q-04).
+- [x] 0.3 👤 Account di test A, B, C.
+- [x] 0.4 Struttura del repo `AppScommesseCalcio` (git locale inizializzato con remote GitHub, nessun commit ancora) (INIT §2), `.gitignore`, README di root che rimanda a `docs/`, `frontend/privacy.html` (informativa breve: quali dati si usano — email, nome, pronostici — e perché; serve per il branding di Google Auth Platform).
+- [x] 0.5 👤 Node.js LTS, `npm i -g @google/clasp`, `clasp login`, Apps Script API attiva (script.google.com/home/usersettings).
+
+## Fase 1 — Foglio e sincronizzazione
+- [x] 1.1 👤 Caricare su Drive il foglio automatico e convertirlo in Google Sheet (File → Salva come Fogli Google) + script collegato; collegare `backend/` con clasp.
+- [ ] 1.2 `setup()` idempotente: schede, intestazioni, valori di default in Config.
+- [x] 1.3 👤 Chiave football-data.org nelle Script Properties (`FOOTBALL_DATA_TOKEN`).
+- [ ] 1.4 (accesso verificato anche da Apps Script con `checkSetup()`: schede e proprietà ok, HTTP 200, 377 risultati uguali, 3 diverse = partite della 16ª già giocate) Client football-data secondo INIT §5 (`GET /v4/competitions/SA/matches?season=<anno>`, header `X-Auth-Token`), gestione 429/403, log.
+- [ ] 1.5 `syncMatches()`: aggiorna o inserisce per matchId, rispetta `manualOverride`, gestisce i rinvii. Alla prima esecuzione rimappa i matchId provvisori sugli ID API (INIT §3, D-15) anche in `Predictions`.
+- [ ] 1.6 Installazione del trigger da codice (senza duplicati).
+
+✅ Accettazione: `Matches` contiene tutta la stagione con i risultati giocati; `setup()` e `syncMatches()` lanciate due volte non creano duplicati; un solo trigger; chiave sbagliata → riga ERROR nel Log, foglio intatto; `manualOverride` rispettato.
+
+## Fase 2 — Backend API e autenticazione
+- [x] 2.1 👤 Progetto Google Cloud (pubblicata In produzione, nessuna verifica richiesta): consenso Esterno, In produzione, scope base; Client ID "Applicazione web" con origini `https://<utente>.github.io`, `http://localhost`, `http://localhost:5500` (nessun redirect URI, nessun logo per evitare la verifica); Client ID nelle Script Properties.
+- [ ] 2.2 Router `doPost`/`doGet` con il formato di INIT §4 ed errori centralizzati.
+- [ ] 2.3 Auth: verifica token (`aud`, `iss`, `exp`, `email_verified`) + cache + whitelist + `lastLoginAt`.
+- [ ] 2.4 Azioni `ping`, `bootstrap`, `getMatchday`, `savePrediction` (blocco al kickoff, LockService).
+- [ ] 2.5 👤 Deploy web app: Esegui come Me, accesso Chiunque → URL `/exec`.
+
+✅ Accettazione:
+- Senza token / token falso / `aud` diverso → `INVALID_TOKEN`; C oppure B con active = FALSE → `NOT_AUTHORIZED`.
+- B salva un pronostico → una riga; lo modifica → stessa riga aggiornata; due salvataggi simultanei → nessun duplicato.
+- Al limite: kickoff − 1 s salva, kickoff esatto → `LOCKED`.
+- Pronostici altrui mai visibili prima del kickoff; B su `adminSync` → `FORBIDDEN`.
+- Payload non validi (negativi, decimali, stringhe, > 20, campi mancanti) → `VALIDATION`.
+
+## Fase 3 — Punteggio e classifica
+- [ ] 3.1 Modulo di punteggio unico e puro, conforme a INIT §6.
+- [ ] 3.2 Funzione di test con la tabella di casi di INIT §6.
+- [ ] 3.3 `getLeaderboard` con cache invalidata dopo ogni sync.
+
+✅ Accettazione: tutti i casi di test passano; i punti coincidono con quelli del vecchio Excel sugli stessi dati.
+
+## Fase 4 — Frontend MVP
+- [ ] 4.1 Confermare la libreria UI (THINKING D-09).
+- [ ] 4.2 Scheletro + `config.example.js` + client API unico (rinnovo token, nuovi tentativi).
+- [ ] 4.3 Login GIS, schermata "non autorizzato", logout.
+- [ ] 4.4 Vista Giornata: partite, input, salvataggio, blocco, conto alla rovescia, navigazione tra giornate.
+- [ ] 4.5 Vista Classifica.
+- [ ] 4.6 Stati di caricamento, errore, offline, vuoto.
+- [ ] 4.7 👤 GitHub Pages con workflow Actions che pubblica `frontend/`.
+
+✅ Accettazione: B da telefono fa login, salva, ritrova i pronostici dopo il refresh, non può modificarli dopo il kickoff; C bloccato; token scaduto rinnovato in modo trasparente; nickname con `<b>` mostrato come testo; layout corretto a 375px e su desktop.
+
+## Fase 5 — Rifinitura
+- [ ] 5.1 PWA (manifest, icone, service worker che mette in cache solo i file statici).
+- [ ] 5.2 Pronostici altrui visibili dopo il kickoff.
+- [ ] 5.3 Storico per giocatore e grafico dei punti per giornata.
+- [ ] 5.4 Badge e statistiche.
+- [ ] 5.5 Pannello admin (sync manuale, gestione utenti).
+
+## Fase 6 — Consegna (installazione da zero sugli account del gruppo)
+- [ ] 6.1 👤 Account Google dedicato del gruppo + GitHub + football-data.org.
+- [ ] 6.2 👤 Nuovo Sheet + script → `.clasp.json` con il nuovo Script ID → `clasp push` → Script Properties → eseguire `setup()` → compilare `Users`.
+- [ ] 6.3 👤 Progetto Cloud + Client ID (come 2.1) → Script Properties e `config.js`.
+- [ ] 6.4 👤 Deploy web app → `SCRIPT_URL` in `config.js`. Ad ogni modifica: Gestisci deployment → Nuova versione (l'URL resta uguale).
+- [ ] 6.5 👤 Repo pubblico + Pages (Source: GitHub Actions).
+- [ ] 6.6 Rieseguire i criteri di accettazione delle fasi 1–4 sui nuovi account.
+- [ ] 6.7 Togliere gli accessi dello sviluppatore.
+
+Manutenzione: nuova stagione → `season` in Config + `syncMatches()`; nuovo amico → riga in Users; togliere un amico → active = FALSE; correggere un risultato → gol in Matches + `manualOverride` = TRUE.
+
+---
+
+## Diario (la voce più recente in cima)
+**2026-12-19** — `checkSetup()` eseguito dall'utente: tutto ok. Al primo avvio Google mostra l'avviso "app non verificata" (normale per uno script proprio: lo vede solo l'admin, gli amici mai). Soprannomi degli amici rimossi dai documenti (repo pubblico). D-16 accettata: la sync tiene aggiornati gli orari.
+**2026-12-19** — Verificata l'API: SA nel piano gratuito, 380 partite, orari/stati/stemmi/risultati; tutte le partite del foglio trovate e 150 risultati identici. Header reale `X-Requests-Available-Minute`. Preparato il repo: `.gitignore` (esclude `sheet/` e `.clasp.json`), README, `frontend/privacy.html`, `backend/` collegato con clasp (Script ID nel `.clasp.json` locale), manifest con scope minimi, `diagnostics.js` (solo lettura) caricato con `clasp push`. Nessun commit. Prossimo passo: l'utente esegue `checkSetup()` dall'editor; poi Fase 1.2+.
+**2026-12-19** — Utente GitHub `giorgioromano` → sito `https://giorgioromano.github.io/AppScommesseCalcio/`. Client ID (pubblico): `1072396755185-3rkq6s2t2i88dn0uu85j4kn58n9h3nuo.apps.googleusercontent.com` → va in `frontend/config.js`. Per pubblicare l'app Google chiede il branding completo: home page + link privacy (`privacy.html` da creare) + dominio autorizzato `giorgioromano.github.io`.
+**2026-12-19** — L'utente ha caricato la v2 su Drive (Google Sheet), creato lo script collegato con la proprietà `FOOTBALL_DATA_TOKEN` e creato il repo `AppScommesseCalcio`. Date le istruzioni per Google Auth Platform + Client ID (2.1). Regola aggiunta: parametri di gioco solo in Config (DIRECTIONS).
+**2026-12-19** — Confermati spareggio (punti → esatti) e manualOverride. Nuova regola: bonus segni di fase (soglia unica in Config, valori da decidere). Generato `automatico v2.xlsx` con il bonus (verificato con il motore di calcolo). Letta la documentazione di football-data (INIT §5). L'utente ha: progetto Cloud creato (Auth Platform e Client da fare), chiave API, GitHub e Git; repo e deploy ancora da fare. Prossimo passo: Fase 1.
+**2026-12-19** — Analizzato il vecchio foglio: punti scritti a mano (segno 1, esatto +2) con 4 errori; regole confermate (non inserito = 0, blocco a inizio partita). Generato il foglio automatico con 9 giocatori, 380 partite, 1.108 pronostici migrati e classifiche a formule. Prossimo passo: Fase 0.3–0.5, poi Fase 1.
+**2026-12-19** — Scelta l'architettura e scritta la documentazione (INIT, STEPS, DIRECTIONS, THINKING). Nessun codice. Prossimo passo: Fase 0.1–0.2.

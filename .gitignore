@@ -1,0 +1,19 @@
+# Dati reali del gruppo: mai nel repo pubblico
+sheet/
+*.xlsx
+*.xls
+*.csv
+
+# Collegamento locale allo script (contiene lo Script ID dell'installazione)
+backend/.clasp.json
+
+# Segreti e file locali
+.env
+.env.*
+.clasprc.json
+node_modules/
+.~lock.*
+~$*
+.DS_Store
+Thumbs.db
+.vscode/
