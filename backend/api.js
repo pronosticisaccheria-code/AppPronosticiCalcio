@@ -24,6 +24,7 @@ const Api = (() => {
       return data;
     },
     getMatchday: (user, payload) => Views.matchday(user, payload),
+    getMatchdays: (user, payload) => Views.matchdays(user, payload),
     savePrediction: (user, payload) => Predictions.save(user, payload),
     getLeaderboard: (user) => Leaderboard.read(user),
     saveAvatar: (user, payload) => Avatars.save(user, payload),

@@ -76,7 +76,7 @@
   <!-- ===== main ===== -->
   <template x-if="view === 'main'">
     <div>
-      <div class="refreshing glass" x-show="refreshing || loadingMd" x-transition.opacity><span class="spinner"></span>Aggiornamento</div>
+      <div class="refreshing" :class="{ show: showRefresh }" aria-hidden="true"><span class="spinner"></span>Aggiornamento</div>
 
       <!-- ----- Giornata ----- -->
       <section class="page" x-show="tab === 'giornata'">

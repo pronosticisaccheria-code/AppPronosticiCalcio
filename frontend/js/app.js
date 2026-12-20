@@ -11,6 +11,9 @@ const api = MOCK ? await import('./mock.js') : realApi;
 
 const CACHE_KEY = 'psa.cache';
 const AVATAR_KEY = 'psa.avatars';
+const MDS_KEY = 'psa.mds'; // preloaded matchdays kept on the device
+const PRELOAD = 3; // matchdays preloaded before and after the one on screen
+const STALE_MS = 60000; // a preloaded matchday older than this is refreshed in the background
 const AVATAR_PX = 160;
 const TZ = 'Europe/Rome';
 const fmtTime = new Intl.DateTimeFormat('it-IT', { timeZone: TZ, hour: '2-digit', minute: '2-digit' });
@@ -59,8 +62,13 @@ Alpine.data('app', () => ({
   sheet: null,
   toast: null,
   toastTimer: null,
-  loadingMd: false,
   refreshing: false,
+  showRefresh: false, // the top indicator: shown only if a refresh lasts more than a moment
+  refreshTimer: null,
+  refreshShownAt: 0,
+  followCurrent: true, // true until the user moves to another matchday: then refreshes do not move them back
+  mdAt: {}, // matchday -> time it was received from the server
+  inflight: {}, // matchdays being downloaded
   offline: !navigator.onLine,
   offset: 0,
   now: Date.now(),
@@ -92,6 +100,7 @@ Alpine.data('app', () => ({
     }
     try { this.avatarImgs = JSON.parse(localStorage.getItem(AVATAR_KEY)) || {}; } catch (e) { this.avatarImgs = {}; }
     if (api.session.get()) {
+      try { this.mdCache = JSON.parse(localStorage.getItem(MDS_KEY)) || {}; } catch (e) { this.mdCache = {}; }
       const cached = this.readCache();
       if (cached) this.apply(cached, false);
       this.refresh();
@@ -117,44 +126,91 @@ Alpine.data('app', () => ({
     this.currentMatchday = data.currentMatchday;
     this.lastMatchday = data.lastMatchday;
     this.tables = data.leaderboard.tables;
-    if (fresh) { this.syncClock(data.serverTimeUtc); this.writeCache(data); this.loadAvatars(); }
-    if (!this.md || this.md.matchday === data.matchday.matchday) this.setMatchday(data.matchday);
-    this.mdCache[data.matchday.matchday] = data.matchday;
+    const md = data.matchday; // always the current matchday
+    this.mdCache[md.matchday] = md;
+    if (fresh) { this.syncClock(data.serverTimeUtc); this.writeCache(data); this.mdAt[md.matchday] = Date.now(); this.loadAvatars(); }
+    if (!this.md || this.followCurrent || this.md.matchday === md.matchday) this.showMatchday(md);
     this.view = 'main';
+    if (fresh) this.preload(this.md.matchday);
   },
   setMatchday(md) {
     const sameMd = this.md && this.md.matchday === md.matchday;
     this.md = md;
     if (!sameMd || !this.days.some((d) => d.key === this.selectedDay && d.has)) this.pickDay();
   },
+  /** Shows a matchday unless a prediction on screen is still being saved (it would flash back for a moment). */
+  showMatchday(md) {
+    const busy = this.md && this.md.matchday === md.matchday && Object.keys(this.pending).length > 0;
+    if (!busy) this.setMatchday(md);
+  },
+  setRefreshing(on) {
+    this.refreshing = on;
+    clearTimeout(this.refreshTimer);
+    if (on) {
+      this.refreshTimer = setTimeout(() => { this.showRefresh = true; this.refreshShownAt = Date.now(); }, 400);
+    } else if (this.showRefresh) {
+      const left = Math.max(0, 600 - (Date.now() - this.refreshShownAt)); // no flicker: stay at least 0.6 s
+      this.refreshTimer = setTimeout(() => { this.showRefresh = false; }, left);
+    }
+  },
+  /** Always asks for the current matchday (also the one saved for the next start), then preloads around the screen. */
   async refresh() {
-    this.refreshing = true;
+    this.setRefreshing(true);
     try {
-      const data = await api.call('bootstrap', this.md ? { matchday: this.md.matchday } : {});
+      const data = await api.call('bootstrap', {});
       this.apply(data, true);
       this.lastRefresh = Date.now();
       this.offline = false;
     } catch (e) {
       this.handleError(e);
     } finally {
-      this.refreshing = false;
+      this.setRefreshing(false);
     }
   },
-  async goMatchday(n) {
-    if (n < 1 || n > this.lastMatchday || this.loadingMd) return;
-    this.md = this.mdCache[n] || { matchday: n, phase: '', matches: null };
-    this.pickDay();
-    this.loadingMd = true;
-    try {
-      const data = await api.call('getMatchday', { matchday: n });
-      this.syncClock(data.serverTimeUtc);
-      this.mdCache[n] = data;
-      if (this.md.matchday === n) this.setMatchday(data);
-    } catch (e) {
-      this.handleError(e);
-    } finally {
-      this.loadingMd = false;
+  goMatchday(n) {
+    if (n < 1 || n > this.lastMatchday) return;
+    this.followCurrent = n === this.currentMatchday;
+    this.setMatchday(this.mdCache[n] || { matchday: n, phase: '', matches: null });
+    this.preload(n);
+  },
+  /**
+   * Downloads in one request the matchdays around `center` that are missing or older than STALE_MS
+   * (at most 2 * PRELOAD + 1), in the background: what is already on screen stays usable.
+   */
+  async preload(center) {
+    const lo = Math.max(1, center - PRELOAD);
+    const hi = Math.min(this.lastMatchday, center + PRELOAD);
+    const need = [];
+    for (let n = lo; n <= hi; n++) {
+      const stale = !this.mdCache[n] || !this.mdCache[n].matches || Date.now() - (this.mdAt[n] || 0) > STALE_MS;
+      if (stale && !this.inflight[n]) need.push(n);
     }
+    if (!need.length) return;
+    const from = need[0];
+    const to = need[need.length - 1];
+    for (let n = from; n <= to; n++) this.inflight[n] = true;
+    try {
+      const data = await api.call('getMatchdays', { from, to });
+      this.syncClock(data.serverTimeUtc);
+      data.matchdays.forEach((md) => {
+        this.mdCache[md.matchday] = md;
+        this.mdAt[md.matchday] = Date.now();
+        if (this.md && this.md.matchday === md.matchday) this.showMatchday(md);
+      });
+      this.saveMatchdays();
+    } catch (e) {
+      if (this.md && !this.md.matches) this.handleError(e); // only if the user is waiting for it
+    } finally {
+      for (let n = from; n <= to; n++) delete this.inflight[n];
+    }
+  },
+  /** Keeps on the device the matchdays around the current one, for an instant start even offline. */
+  saveMatchdays() {
+    const keep = {};
+    Object.values(this.mdCache).forEach((md) => {
+      if (md.matches && Math.abs(md.matchday - this.currentMatchday) <= PRELOAD + 1) keep[md.matchday] = md;
+    });
+    try { localStorage.setItem(MDS_KEY, JSON.stringify(keep)); } catch (e) { /* storage full: not critical */ }
   },
   handleError(e) {
     if (e.code === 'INVALID_TOKEN') { this.showLogin('Sessione scaduta: accedi di nuovo'); return; }
@@ -201,11 +257,12 @@ Alpine.data('app', () => ({
     api.session.clear();
     localStorage.removeItem(CACHE_KEY);
     localStorage.removeItem(AVATAR_KEY);
+    localStorage.removeItem(MDS_KEY);
     this.avatarImgs = {};
     if (window.google && window.google.accounts) window.google.accounts.id.disableAutoSelect();
     this.sheet = null; this.detail = null;
     this.showLogin(); // leave the main screen first, then clear its data
-    this.$nextTick(() => Object.assign(this, { me: null, md: null, mdCache: {}, tables: [], tab: 'giornata' }));
+    this.$nextTick(() => Object.assign(this, { me: null, md: null, mdCache: {}, mdAt: {}, followCurrent: true, tables: [], tab: 'giornata' }));
   },
 
   // ---------- matchday & days ----------
@@ -346,7 +403,7 @@ Alpine.data('app', () => ({
       const { [m.matchId]: drop, ...rest } = this.pending;
       this.pending = rest;
       const what = `${m.homeTeam}-${m.awayTeam}`;
-      if (e.code === 'LOCKED') { this.showToast(`${what}: troppo tardi, la partita è iniziata`, 'err'); this.goMatchday(this.md.matchday); return; }
+      if (e.code === 'LOCKED') { this.showToast(`${what}: troppo tardi, la partita è iniziata`, 'err'); this.mdAt[this.md.matchday] = 0; this.preload(this.md.matchday); return; }
       if (e.code === 'NETWORK') { this.offline = true; this.showToast(`${what}: non salvato, sei offline`, 'err'); return; }
       if (e.code === 'INVALID_TOKEN' || e.code === 'NOT_AUTHORIZED') { this.handleError(e); return; }
       this.showToast(`${what}: non salvato, riprova`, 'err');
@@ -355,6 +412,7 @@ Alpine.data('app', () => ({
   persistMatchday() {
     const cached = this.readCache();
     if (cached && cached.matchday.matchday === this.md.matchday) { cached.matchday = JSON.parse(JSON.stringify(this.md)); this.writeCache(cached); }
+    this.saveMatchdays();
   },
   openDetail(m) { this.detail = m; this.pushOverlay(); },
   get detailRows() {

@@ -61,6 +61,11 @@ Account di test: **A** admin/proprietario, **B** giocatore, **C** non in whiteli
 - [ ] 5.4 Badge e statistiche.
 - [ ] 5.5 Pannello admin (sync manuale, gestione utenti).
 
+### Da fare alla ripresa (segnalati dall'utente il 2026-12-20)
+- [x] R.1 Giornata all'apertura: l'app riapre l'ultima giornata vista (es. 23) invece della corrente. Causa probabile: `refresh()` chiede il bootstrap con `matchday` = giornata mostrata, e quella risposta viene salvata come cache di avvio. Correggere: all'avvio sempre la giornata corrente (`currentMatchday`), e il bootstrap salvato deve contenere quella.
+- [x] R.2 Indicatore "Aggiornamento" in alto: animazione a scatti → rifarlo fluido (solo `opacity`/`transform`, niente cambi di layout, entrata/uscita morbide, niente lampeggi per richieste brevi).
+- [x] R.3 Cambio giornata lento → precaricare in sottofondo la giornata corrente ±3 (tenute in memoria e sul telefono); al clic la giornata appare subito e si precarica la successiva nella stessa direzione. Valutare un'azione backend che restituisca più giornate in una richiesta.
+
 ## Fase 6 — Consegna (installazione da zero sugli account del gruppo)
 - [ ] 6.1 👤 Account Google dedicato del gruppo + GitHub + football-data.org.
 - [ ] 6.2 👤 Nuovo Sheet (Impostazioni internazionali = **Stati Uniti**, fuso Europa/Roma) + script → `.clasp.json` con il nuovo Script ID → `clasp push` → Script Properties → eseguire `setup()` → compilare `Users`.
@@ -75,6 +80,7 @@ Manutenzione: nuova stagione → `season` in Config + `syncMatches()`; nuovo ami
 ---
 
 ## Diario (la voce più recente in cima)
+**2026-12-21** — R.1: `refresh()` chiede sempre la giornata corrente; l'app la segue finché l'utente non cambia giornata. R.3: azione `getMatchdays` (fino a 7 giornate), l'app precarica la giornata a schermo ±3 in una richiesta e le tiene sul telefono (`psa.mds`); cambio giornata istantaneo, aggiornamento in sottofondo se più vecchie di 60 s. R.2: indicatore "Aggiornamento" sempre nella pagina, animato solo con opacity/transform, compare dopo 0,4 s e resta almeno 0,6 s. 6 test nuovi ok, provato con `?mock`.
 **2026-12-20 (notte, 2)** — Salvataggio più rapido: la copia in cache tiene la riga di ogni pronostico e la prima riga libera, `savePrediction` legge e scrive solo quella riga (rilettura completa solo se i numeri sono superati); nell'app il salvataggio è ottimistico (card aggiornata subito, "Salvataggio…" → "✓ Salvato", ripristino con messaggio se il server rifiuta). 10 test nuovi ok, provato con `?mock`, backend caricato.
 **2026-12-20 (notte)** — App online su GitHub Pages e provata dal telefono. Foto Google automatica tolta (resta il caricamento manuale). PWA: icona B, pallone 1, manifest, service worker (file del sito: rete prima, cache se offline; CDN: cache; API mai in cache). Provato su localhost: service worker attivo, file in cache, nessun errore.
 **2026-12-20 (sera)** — Foto profilo (la foto Google automatica è stata tolta su richiesta): dal Profilo si carica una foto (ritagliata 160×160, ~5–15 KB, salvata nella cella) o si toglie (`none`). Azioni `saveAvatar`/`getAvatars`, foto tenute sul telefono finché non cambiano. 11 test locali ok, provato con `?mock`, backend caricato.

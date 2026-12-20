@@ -66,6 +66,21 @@ const Views = (() => {
     return { ...buildMatchday(ctx, user, md, Date.now()), serverTimeUtc: Api.nowIso() };
   };
 
+  const MAX_MATCHDAYS = 7;
+
+  /** getMatchdays: several matchdays in one request (the app preloads current ±3). */
+  const matchdays = (user, payload) => {
+    const ctx = loadContext();
+    const last = lastMatchday(ctx.matches);
+    const from = checkMatchday(payload.from, last);
+    const to = checkMatchday(payload.to, last);
+    if (to < from || to - from + 1 > MAX_MATCHDAYS) Api.fail('VALIDATION', `Al massimo ${MAX_MATCHDAYS} giornate per richiesta`);
+    const now = Date.now();
+    const list = [];
+    for (let n = from; n <= to; n++) list.push(buildMatchday(ctx, user, n, now));
+    return { matchdays: list, serverTimeUtc: Api.nowIso() };
+  };
+
   const bootstrap = (user, payload) => {
     const ctx = loadContext();
     const last = lastMatchday(ctx.matches);
@@ -84,5 +99,5 @@ const Views = (() => {
     };
   };
 
-  return { buildMatchday, matchday, bootstrap };
+  return { buildMatchday, matchday, bootstrap, matchdays };
 })();

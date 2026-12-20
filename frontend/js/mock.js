@@ -66,6 +66,11 @@ const answer = async (action, payload) => {
         players: PLAYERS, currentMatchday: 16, lastMatchday: 38, matchday: md(payload.matchday || 16), leaderboard, serverTimeUtc: iso(Date.now()),
       };
     case 'getMatchday': return { ...md(payload.matchday), serverTimeUtc: iso(Date.now()) };
+    case 'getMatchdays': {
+      const list = [];
+      for (let n = payload.from; n <= payload.to; n++) list.push(md(n));
+      return { matchdays: list, serverTimeUtc: iso(Date.now()) };
+    }
     case 'getLeaderboard': return leaderboard;
     case 'savePrediction': // 20 home goals simulates a refused save, to try the rollback
       if (payload.predHome === 20) throw new ApiError('LOCKED', 'Pronostico chiuso');

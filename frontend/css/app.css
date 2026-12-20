@@ -69,8 +69,13 @@ img { display: block; }
 /* ----- banners and toast ------------------------------------------------- */
 .banner { font-size: 12.5px; padding: 8px 12px; border-radius: 12px; margin-bottom: 12px; display: flex; gap: 8px; align-items: center; }
 .banner.off { background: rgba(255,210,74,.12); color: var(--gold); }
-.refreshing { position: fixed; top: calc(10px + var(--safe-t)); left: 50%; transform: translateX(-50%); z-index: 20; font-size: 12px; font-weight: 600;
-  padding: 6px 12px; border-radius: 999px; display: flex; align-items: center; gap: 8px; }
+/* always in the page, moved only with opacity/transform (GPU): smooth on phones, no layout changes */
+.refreshing { position: fixed; top: calc(10px + var(--safe-t)); left: 50%; z-index: 20; font-size: 12px; font-weight: 600;
+  padding: 7px 13px; border-radius: 999px; display: flex; align-items: center; gap: 8px; pointer-events: none;
+  background: rgba(14,24,17,.92); border: 1px solid var(--line); box-shadow: 0 8px 24px rgba(0,0,0,.35);
+  opacity: 0; transform: translate3d(-50%, -14px, 0) scale(.96); will-change: transform, opacity;
+  transition: opacity .3s var(--ease), transform .4s var(--ease); }
+.refreshing.show { opacity: 1; transform: translate3d(-50%, 0, 0) scale(1); }
 .spinner { width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--line); border-top-color: var(--main); animation: spin .8s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 .toast { position: fixed; left: 50%; bottom: calc(var(--nav-h) + 34px + var(--safe-b)); transform: translateX(-50%); z-index: 40; max-width: 92vw;
