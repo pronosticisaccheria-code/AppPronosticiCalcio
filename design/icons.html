@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>Proposte icona e pallone</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+  :root { --bg: #040705; --main: #2fbf5b; --gold: #ffd24a; }
+  * { box-sizing: border-box; margin: 0; }
+  body { background: #151916; color: #fff; font-family: Poppins, sans-serif; padding: 36px 44px; }
+  h1 { font-size: 28px; margin-bottom: 4px; } h2 { font-size: 20px; margin: 34px 0 16px; color: var(--main); }
+  p.sub { color: rgba(255,255,255,.6); font-size: 14px; }
+  .row { display: flex; gap: 26px; flex-wrap: wrap; }
+  .opt { width: 196px; text-align: center; }
+  .opt b { display: block; font-size: 22px; margin-top: 10px; } .opt span { font-size: 12.5px; color: rgba(255,255,255,.6); }
+  .icon { width: 160px; height: 160px; border-radius: 36px; overflow: hidden; margin: 0 auto; box-shadow: 0 14px 30px rgba(0,0,0,.45); }
+  .icon svg { width: 100%; height: 100%; display: block; }
+  .home { margin: 14px auto 0; width: 196px; padding: 14px 0 10px; border-radius: 20px; background: linear-gradient(160deg, #3a4a5e, #1f2b33); display: flex; justify-content: center; gap: 16px; }
+  .home div { text-align: center; font-size: 10px; color: #fff; } .home .mini { width: 52px; height: 52px; border-radius: 14px; overflow: hidden; margin-bottom: 4px; }
+  .home .mini svg { width: 100%; height: 100%; display: block; } .home .other { background: rgba(255,255,255,.25); }
+  .tile { width: 196px; height: 196px; border-radius: 26px; display: grid; place-items: center; margin: 0 auto;
+    background: radial-gradient(120% 90% at 50% 0%, #0c1a11, var(--bg)); border: 1px solid rgba(255,255,255,.08); }
+  .glass { width: 96px; height: 96px; border-radius: 30px; display: grid; place-items: center; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.12); backdrop-filter: blur(16px); }
+</style>
+</head>
+<body>
+<h1>Icona dell'app e pallone della schermata iniziale</h1>
+<p class="sub">Icona: come appare grande e sulla schermata Home. Pallone: nel riquadro in vetro della pagina di accesso.</p>
+
+<h2>Icona dell'app</h2>
+<div class="row" id="icons"></div>
+<h2>Pallone della schermata iniziale</h2>
+<div class="row" id="balls"></div>
+
+<script>
+const R = 100;
+const pt = (a, r, cx = 0, cy = 0) => [cx + r * Math.cos(a * Math.PI / 180), cy + r * Math.sin(a * Math.PI / 180)];
+const poly = (pts) => pts.map((p) => p.map((n) => n.toFixed(2)).join(',')).join(' ');
+
+/** Soccer ball centred at 0,0 with radius R (truncated icosahedron seen from a pentagon):
+ *  central pentagon, five pentagons towards its corners, hexagons in between. */
+function ball({ fill = '#fff', patch = '#0b120d', seam = '#0b120d', seamW = 3, outline = null, outlineW = 0, patches = true, id = 'b' } = {}) {
+  const inner = [0, 1, 2, 3, 4].map((k) => pt(-90 + k * 72, 30));
+  const outers = [0, 1, 2, 3, 4].map((k) => {
+    const a = -90 + k * 72; const c = pt(a, 84);
+    return [0, 1, 2, 3, 4].map((j) => pt(a + 180 + j * 72, 27, c[0], c[1]));
+  });
+  const seams = [];
+  for (let k = 0; k < 5; k++) {
+    const o = outers[k]; const n = outers[(k + 1) % 5]; const a = -90 + k * 72;
+    seams.push([inner[k], o[0]], [o[4], n[1]]);
+    [2, 3].forEach((j) => { const v = o[j]; const d = Math.hypot(v[0], v[1]); seams.push([v, [v[0] / d * 130, v[1] / d * 130]]); });
+    const m = [(o[4][0] + n[1][0]) / 2, (o[4][1] + n[1][1]) / 2]; const d = Math.hypot(m[0], m[1]);
+    seams.push([m, [m[0] / d * 130, m[1] / d * 130]]);
+  }
+  const shape = (pts) => `<polygon points="${poly(pts)}" ${patches ? `fill="${patch}" stroke="${patch}" stroke-width="${seamW}" stroke-linejoin="round"` : `fill="none" stroke="${seam}" stroke-width="${seamW}" stroke-linejoin="round"`}/>`;
+  const lines = seams.map(([p, q]) => `<line x1="${p[0].toFixed(2)}" y1="${p[1].toFixed(2)}" x2="${q[0].toFixed(2)}" y2="${q[1].toFixed(2)}"/>`).join('');
+  return `<defs><clipPath id="${id}"><circle r="${R - 0.5}"/></clipPath></defs>
+    <circle r="${R}" fill="${fill}"/>
+    <g clip-path="url(#${id})">
+      <g stroke="${seam}" stroke-width="${seamW}" stroke-linecap="round">${lines}</g>${outers.map(shape).join('')}${shape(inner)}
+    </g>${outline ? `<circle r="${R}" fill="none" stroke="${outline}" stroke-width="${outlineW}"/>` : ''}`;
+}
+
+const pitchLines = (o = .55) => `<g fill="none" stroke="#fff" stroke-opacity="${o}" stroke-width="6">
+  <rect x="64" y="48" width="384" height="416" rx="10"/><line x1="64" y1="256" x2="448" y2="256"/><circle cx="256" cy="256" r="64"/>
+  <rect x="166" y="48" width="180" height="70"/><rect x="166" y="394" width="180" height="70"/></g>`;
+const bgDark = (id) => `<defs><radialGradient id="${id}" cx="50%" cy="0%" r="110%"><stop offset="0" stop-color="#0f2416"/><stop offset=".7" stop-color="#040705"/></radialGradient></defs><rect width="512" height="512" fill="url(#${id})"/>`;
+const bgGreen = (id) => `<defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#37cf67"/><stop offset="1" stop-color="#1f9945"/></linearGradient></defs><rect width="512" height="512" fill="url(#${id})"/>`;
+const stripes = (o) => [0, 1, 2, 3].map((i) => `<rect y="${i * 128}" width="512" height="64" fill="#fff" fill-opacity="${o}"/>`).join('');
+
+const ICONS = [
+  ['A', 'Pallone sul campo', 'Campo in gesso su fondo scuro, pallone bianco al centro', (n) => `${bgDark('g' + n)}${stripes(.025)}${pitchLines(.28)}<g transform="translate(256 256) scale(1.05)">${ball({ id: 'c' + n })}</g>`],
+  ['B', 'Pallone su verde', 'Il classico: pallone bianco su verde campo', (n) => `${bgGreen('g' + n)}${stripes(.06)}<g transform="translate(256 262) scale(1.55)">${ball({ id: 'c' + n, patch: '#0b120d' })}</g>`],
+  ['C', 'Sigla "PS"', 'Lettere grandi nello stile dei titoli, pallone come punto', (n) => `${bgDark('g' + n)}<text x="245" y="320" text-anchor="middle" font-family="Poppins" font-weight="900" font-size="230" fill="#fff" letter-spacing="-12">PS</text><g transform="translate(400 330) scale(.38)">${ball({ id: 'c' + n })}</g><rect x="96" y="372" width="200" height="22" rx="11" fill="#2fbf5b"/>`],
+  ['D', 'Tabellone "2-1"', 'Un risultato da indovinare, come sul tabellone', (n) => `${bgDark('g' + n)}<rect x="70" y="140" width="372" height="232" rx="44" fill="#fff" fill-opacity=".06" stroke="#fff" stroke-opacity=".14" stroke-width="4"/><text x="256" y="318" text-anchor="middle" font-family="Poppins" font-weight="900" font-size="168" fill="#fff">2<tspan fill="#2fbf5b">-</tspan>1</text>`],
+  ['E', 'Pallone + spunta', 'Pallone con il segno del pronostico azzeccato', (n) => `${bgDark('g' + n)}<g transform="translate(236 270) scale(1.55)">${ball({ id: 'c' + n })}</g><circle cx="382" cy="380" r="76" fill="#2fbf5b" stroke="#040705" stroke-width="16"/><path d="M346 382l26 26 48-52" fill="none" stroke="#04140a" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/>`],
+  ['F', 'Cerchio di centrocampo', 'Minimal: solo il segno del campo in verde', (n) => `${bgDark('g' + n)}<g fill="none" stroke="#2fbf5b" stroke-width="26"><circle cx="256" cy="256" r="128"/><line x1="0" y1="256" x2="512" y2="256"/></g><circle cx="256" cy="256" r="30" fill="#fff"/>`],
+];
+document.getElementById('icons').innerHTML = ICONS.map(([k, name, desc, svg], i) => {
+  const s = `<svg viewBox="0 0 512 512">${svg(i)}</svg>`;
+  const m = `<svg viewBox="0 0 512 512">${svg(i + 50)}</svg>`;
+  return `<div class="opt"><div class="icon">${s}</div><b>${k}</b><span>${name}<br>${desc}</span>
+    <div class="home"><div><div class="mini other"></div>Foto</div><div><div class="mini">${m}</div>Pronostici</div><div><div class="mini other"></div>Meteo</div></div></div>`;
+}).join('');
+
+const BALLS = [
+  ['1', 'Classico', 'Bianco con pezze nere', (n) => ball({ id: 'k' + n })],
+  ['2', 'Linee', 'Solo il contorno, molto leggero', (n) => ball({ id: 'k' + n, fill: 'none', patches: false, seam: '#fff', seamW: 4, outline: '#fff', outlineW: 6 })],
+  ['3', 'Verde', 'Pallone nel verde dell\'app', (n) => ball({ id: 'k' + n, fill: '#2fbf5b', patch: '#04140a', seam: '#04140a' })],
+  ['4', 'Bianco e verde', 'Bianco con pezze verdi', (n) => ball({ id: 'k' + n, patch: '#2fbf5b', seam: '#1f9945' })],
+  ['5', 'Notturno', 'Scuro con cuciture verdi luminose', (n) => `<defs><filter id="gl${n}"><feGaussianBlur stdDeviation="3"/></filter></defs><g filter="url(#gl${n})" opacity=".8">${ball({ id: 'kk' + n, fill: 'none', patches: false, seam: '#2fbf5b', seamW: 5, outline: '#2fbf5b', outlineW: 6 })}</g>${ball({ id: 'k' + n, fill: '#0b1a10', patches: false, seam: '#2fbf5b', seamW: 4, outline: '#2fbf5b', outlineW: 5 })}`],
+];
+document.getElementById('balls').innerHTML = BALLS.map(([k, name, desc, svg], i) => `<div class="opt"><div class="tile"><div class="glass"><svg viewBox="-106 -106 212 212" width="56" height="56">${svg(i)}</svg></div></div><b>${k}</b><span>${name}<br>${desc}</span></div>`).join('');
+</script>
+</body>
+</html>

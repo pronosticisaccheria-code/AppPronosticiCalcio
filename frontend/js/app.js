@@ -461,3 +461,8 @@ Alpine.data('app', () => ({
 
 window.Alpine = Alpine;
 Alpine.start();
+
+// Installable app (PWA): the service worker caches only static files, never API data.
+if ('serviceWorker' in navigator && !MOCK && window.isSecureContext) {
+  navigator.serviceWorker.register('sw.js').catch(() => { /* the app works without it */ });
+}

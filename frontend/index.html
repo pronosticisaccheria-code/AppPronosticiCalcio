@@ -6,6 +6,11 @@
   <meta name="theme-color" content="#040705">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Pronostici">
+  <meta name="mobile-web-app-capable" content="yes">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <title>Pronostici Serie A</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -30,13 +35,13 @@
 
   <!-- ===== loading ===== -->
   <template x-if="view === 'loading'">
-    <div class="center-page"><div class="loading-logo"><div class="login-ball glass"><svg viewBox="0 0 64 64" width="48" height="48" aria-hidden="true"><circle cx="32" cy="32" r="29" fill="#fff"/><path fill="#0b120d" d="M32 19l9 6.5-3.4 10.6H26.4L23 25.5zM12.5 22.5l6.7 1.6 3.4 10.4-5 6.7-6.9-.8A22 22 0 0112.5 22.5zM51.5 22.5a22 22 0 011.8 17.9l-6.9.8-5-6.7 3.4-10.4zM24 45.5h16l2.6 7.3a22 22 0 01-21.2 0zM27 9.4l5 3.9 5-3.9a22 22 0 018.6 3.6l-.6 5-6.4 2.2L32 16l-6.6 4.2-6.4-2.2-.6-5A22 22 0 0127 9.4z"/></svg></div><div class="muted">Caricamento…</div></div></div>
+    <div class="center-page"><div class="loading-logo"><div class="login-ball glass"><img src="icons/ball.svg" width="56" height="56" alt=""></div><div class="muted">Caricamento…</div></div></div>
   </template>
 
   <!-- ===== login ===== -->
   <template x-if="view === 'login'">
     <div class="center-page">
-      <div class="login-ball glass"><svg viewBox="0 0 64 64" width="48" height="48" aria-hidden="true"><circle cx="32" cy="32" r="29" fill="#fff"/><path fill="#0b120d" d="M32 19l9 6.5-3.4 10.6H26.4L23 25.5zM12.5 22.5l6.7 1.6 3.4 10.4-5 6.7-6.9-.8A22 22 0 0112.5 22.5zM51.5 22.5a22 22 0 011.8 17.9l-6.9.8-5-6.7 3.4-10.4zM24 45.5h16l2.6 7.3a22 22 0 01-21.2 0zM27 9.4l5 3.9 5-3.9a22 22 0 018.6 3.6l-.6 5-6.4 2.2L32 16l-6.6 4.2-6.4-2.2-.6-5A22 22 0 0127 9.4z"/></svg></div>
+      <div class="login-ball glass"><img src="icons/ball.svg" width="56" height="56" alt=""></div>
       <h1 class="login-title display">Pronostici<br><span>Serie A</span></h1>
       <p class="tag">Indovina i risultati di ogni giornata, sfida gli amici e conquista la stagione.</p>
       <div class="gwrap">

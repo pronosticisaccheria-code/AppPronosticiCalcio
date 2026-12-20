@@ -50,12 +50,12 @@ Account di test: **A** admin/proprietario, **B** giocatore, **C** non in whiteli
 - [x] 4.4 Vista Giornata: partite, input, salvataggio, blocco, conto alla rovescia, navigazione tra giornate.
 - [x] 4.5 Vista Classifica.
 - [x] 4.6 Stati di caricamento, errore, offline, vuoto.
-- [ ] 4.7 👤 GitHub Pages con workflow Actions che pubblica `frontend/`.
+- [x] 4.7 👤 GitHub Pages con workflow Actions che pubblica `frontend/`.
 
 ✅ Accettazione: B da telefono fa login, salva, ritrova i pronostici dopo il refresh, non può modificarli dopo il kickoff; C bloccato; token scaduto rinnovato in modo trasparente; nickname con `<b>` mostrato come testo; layout corretto a 375px e su desktop.
 
 ## Fase 5 — Rifinitura
-- [ ] 5.1 PWA (manifest, icone, service worker che mette in cache solo i file statici).
+- [x] 5.1 PWA (manifest, icone, service worker che mette in cache solo i file statici). Icona B e pallone 1 (`design/icons.html`); SVG generati da `tools/make-icons.js`, PNG 512 resa con Edge e ridotta a 192/180/32. Dopo modifiche al frontend non serve toccare `sw.js` (prende sempre l'ultima versione online); cambiare `VERSION` solo per svuotare la cache.
 - [x] 5.2 Pronostici altrui visibili dopo il kickoff.
 - [ ] 5.3 Storico per giocatore e grafico dei punti per giornata.
 - [ ] 5.4 Badge e statistiche.
@@ -75,6 +75,7 @@ Manutenzione: nuova stagione → `season` in Config + `syncMatches()`; nuovo ami
 ---
 
 ## Diario (la voce più recente in cima)
+**2026-12-20 (notte)** — App online su GitHub Pages e provata dal telefono. Foto Google automatica tolta (resta il caricamento manuale). PWA: icona B, pallone 1, manifest, service worker (file del sito: rete prima, cache se offline; CDN: cache; API mai in cache). Provato su localhost: service worker attivo, file in cache, nessun errore.
 **2026-12-20 (sera)** — Foto profilo (la foto Google automatica è stata tolta su richiesta): dal Profilo si carica una foto (ritagliata 160×160, ~5–15 KB, salvata nella cella) o si toglie (`none`). Azioni `saveAvatar`/`getAvatars`, foto tenute sul telefono finché non cambiano. 11 test locali ok, provato con `?mock`, backend caricato.
 **2026-12-20** — Stile D scelto. Frontend scritto (login, non autorizzato, errore, giornata con calendario settimanale e card, pannello pronostico, partita con pronostici di tutti, classifica con podio, profilo, offline, caricamenti, cache sul dispositivo) e provato con `?mock` nel browser a 375 px: nessun errore in console. Backend: sessione ricordata (`SESSION_SECRET`, 11 test locali ok) ed elenco `players`; caricato con `clasp push`. Workflow Pages pronto. Prossimo passo 👤: `setup()` → nuova versione del deployment → URL `/exec` in `config.js` → prova reale su localhost:5500 → commit/push + Pages.
 **2026-12-19** — Prove della Fase 2 superate dall'utente (bootstrap, salvataggio e modifica, LOCKED, VALIDATION, FORBIDDEN, INVALID_TOKEN, NOT_AUTHORIZED). Tempi 1,1–4,5 s → aggiunta la cache dei dati (D-20), testata in locale e caricata. Misurato: ~1,2 s con la cache (5,8 s solo alla prima richiesta, che la ricostruisce). Fase 2 completata. Verificato anche il rinnovo della cache dopo una modifica a mano (`appTitle`).
