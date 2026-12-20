@@ -6,7 +6,7 @@
  */
 const Api = (() => {
   const VERSION = '1';
-  const MAX_BODY = 20000;
+  const MAX_BODY = 60000; // a profile picture is up to 40,000 characters
 
   /** Throws an error that is returned to the client as-is. */
   const fail = (code, message) => {
@@ -26,6 +26,8 @@ const Api = (() => {
     getMatchday: (user, payload) => Views.matchday(user, payload),
     savePrediction: (user, payload) => Predictions.save(user, payload),
     getLeaderboard: (user) => Leaderboard.read(user),
+    saveAvatar: (user, payload) => Avatars.save(user, payload),
+    getAvatars: () => Avatars.all(),
     adminSync: (user) => {
       if (user.role !== 'admin') fail('FORBIDDEN', 'Solo per admin');
       return { report: Sync.run({ source: `admin ${user.userId}` }) };

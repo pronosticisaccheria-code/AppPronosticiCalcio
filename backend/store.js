@@ -63,6 +63,7 @@ const Store = (() => {
           email: String(r[c.email] || '').trim().toLowerCase(),
           role: String(r[c.role] || 'player').toLowerCase(),
           active: r[c.active] === true || String(r[c.active]).toUpperCase() === 'TRUE',
+          ...Avatars.summarize(c.avatarUrl === undefined ? '' : r[c.avatarUrl], Avatars.digest),
         })),
     };
   };
@@ -103,5 +104,16 @@ const Store = (() => {
     bumpGeneration();
   };
 
-  return { get, invalidate, patchPrediction, split };
+  /** Updates fields of one user in the cached snapshot (avatar). Call while holding the script lock. */
+  const patchUser = (userId, fields) => {
+    const snapshot = readCached();
+    if (!snapshot) { invalidate(); return; }
+    const user = snapshot.users.find((u) => u.userId === userId);
+    if (!user) { invalidate(); return; }
+    Object.assign(user, fields);
+    write(snapshot);
+    bumpGeneration();
+  };
+
+  return { get, invalidate, patchPrediction, patchUser, split };
 })();

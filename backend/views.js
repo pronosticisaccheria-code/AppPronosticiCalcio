@@ -48,7 +48,7 @@ const Views = (() => {
     const nicknames = Object.fromEntries(s.users.map((u) => [u.userId, u.nickname]));
     return {
       cfg: s.config, phases: s.phases, leaderboard: s.leaderboard,
-      players: s.users.filter((u) => u.active).map((u) => ({ userId: u.userId, nickname: u.nickname })),
+      players: s.users.filter((u) => u.active).map((u) => ({ userId: u.userId, nickname: u.nickname, avatar: u.avatar || null, avatarVer: u.avatarVer || null })),
       matches: s.matches, predictions: s.predictions, nicknames, lockMinutes: s.config.lockMinutesBeforeKickoff,
     };
   };
@@ -72,7 +72,7 @@ const Views = (() => {
     const current = Matches.currentMatchday(ctx.matches);
     const md = payload.matchday === undefined ? current : checkMatchday(payload.matchday, last);
     return {
-      me: { userId: user.userId, nickname: user.nickname, role: user.role },
+      me: { userId: user.userId, nickname: user.nickname, role: user.role, avatar: user.avatar || null, avatarVer: user.avatarVer || null },
       config: Object.fromEntries(CONFIG_KEYS.map((k) => [k, ctx.cfg[k] === undefined ? '' : ctx.cfg[k]])),
       phases: ctx.phases,
       players: ctx.players,

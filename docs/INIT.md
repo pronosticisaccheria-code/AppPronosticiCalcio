@@ -73,14 +73,16 @@ Stati partita dell'API: SCHEDULED, TIMED, IN_PLAY, PAUSED, FINISHED, POSTPONED, 
 | Azione | Payload | Restituisce |
 |---|---|---|
 | `ping` (senza token) | — | versione API, ora del server |
-| `bootstrap` | matchday? | me, config, phases, players (giocatori attivi), currentMatchday, lastMatchday, giornata con partite e miei pronostici, classifiche, serverTimeUtc |
+| `bootstrap` | matchday? | me, config, phases, players (giocatori attivi, con `avatar` link o `avatarVer`), currentMatchday, lastMatchday, giornata con partite e miei pronostici, classifiche, serverTimeUtc |
 | `getMatchday` | matchday | partite con `locked` (calcolato dal server), mio pronostico, miei punti, pronostici altrui **solo se locked** |
-| `savePrediction` | matchId, predHome, predAway | pronostico salvato (interi 0–20, partita non bloccata) |
+| `savePrediction` | matchId, predHome, predAway | pronostico salvato (inte| `saveAvatar` | image (data URL jpeg/png/webp ≤ 40.000 caratteri; vuoto = togli) | foto profilo salvata in `Users.avatarUrl` (solo la propria) |
+| `getAvatars` | — | `{ userId: dataUrl }` delle foto caricate dall'app (chiamata solo quando cambia un `avatarVer`) |
+ri 0–20, partita non bloccata) |
 | `getLeaderboard` | — | tabelle Generale, Apertura, Clausura lette dalla scheda `Leaderboard` (pos, nickname, punti, esatti, segni, bonus, `me`) |
 | `adminSync` (admin) | — | resoconto della sincronizzazione |
 | `adminUpsertUser` (admin, fase 5) | email, nickname, role, active | utente |
 
-Blocco e giornata corrente: THINKING D-19. Punti: letti dalle colonne calcolate di `Predictions` (D-18). `lastLoginAt` si aggiorna a ogni `bootstrap`.
+Blocco e giornata corrente: THINKING D-19. Punti: letti dalle colonne calcolate di `Predictions` (D-18). `lastLoginAt` si aggiorna a ogni `bootstrap`. `avatarUrl`: foto caricata dall'app (data URL), link https scritto a mano, oppure vuoto/`none` (iniziali).
 
 Le modifiche all'API si scrivono prima qui, poi nel backend, poi nel frontend.
 

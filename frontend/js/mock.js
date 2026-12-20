@@ -46,16 +46,19 @@ const table = (name, factor) => ({
 });
 const leaderboard = { tables: [table('Generale', 1), table('Apertura', 1), table('Clausura', 0)] };
 const days = new Map();
+let avatars = {};
 
 const sleep = (ms) => new Promise((r) => { setTimeout(r, ms); });
 
-export const call = async (action, payload = {}) => {
+export const call = async (action, payload = {}) => JSON.parse(JSON.stringify(await answer(action, payload)));
+
+const answer = async (action, payload) => {
   await sleep(450);
   const md = (n) => { if (!days.has(n)) days.set(n, matchday(n)); return days.get(n); };
   switch (action) {
     case 'bootstrap':
       return {
-        me: { userId: 'ale', nickname: 'Ale', role: 'player' },
+        me: { userId: 'ale', nickname: 'Ale', role: 'player', avatar: null, avatarVer: PLAYERS[0].avatarVer || null },
         config: { appTitle: 'Pronostici Serie A', season: 2026, pointsSign: 1, pointsExact: 2, bonusSignsThreshold: 70, bonusPoints: 20, lockMinutesBeforeKickoff: 0 },
         phases: [{ phase: 'Apertura', fromMatchday: 1, toMatchday: 19 }, { phase: 'Clausura', fromMatchday: 20, toMatchday: 38 }],
         players: PLAYERS, currentMatchday: 16, lastMatchday: 38, matchday: md(payload.matchday || 16), leaderboard, serverTimeUtc: iso(Date.now()),
@@ -63,6 +66,14 @@ export const call = async (action, payload = {}) => {
     case 'getMatchday': return { ...md(payload.matchday), serverTimeUtc: iso(Date.now()) };
     case 'getLeaderboard': return leaderboard;
     case 'savePrediction': return { ...payload, updatedAt: iso(Date.now()) };
+    case 'saveAvatar': {
+      const image = payload.image || '';
+      const ver = image ? String(image.length) : null;
+      avatars = image ? { ...avatars, ale: image } : Object.fromEntries(Object.entries(avatars).filter(([k]) => k !== 'ale'));
+      PLAYERS[0].avatarVer = ver;
+      return { avatar: null, avatarVer: ver, image: image || null };
+    }
+    case 'getAvatars': return avatars;
     default: throw new Error(`mock: ${action}`);
   }
 };

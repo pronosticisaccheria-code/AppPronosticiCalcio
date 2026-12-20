@@ -77,7 +77,7 @@
       <section class="page" x-show="tab === 'giornata'">
         <div class="hdr">
           <div><div class="hello">Ciao <span x-text="me.nickname"></span> 👋</div><h1 class="display">La tua giornata</h1></div>
-          <div class="avatar" :style="`background:${color(me.nickname)}`" x-text="initials(me.nickname)" @click="openTab('profilo')"></div>
+          <div class="avatar" :style="avStyle(me.nickname)" @click="openTab('profilo')"><span x-show="!pic(me.nickname)" x-text="initials(me.nickname)"></span></div>
         </div>
         <div class="banner off" x-show="offline">📡 Sei offline: dati dell'ultimo aggiornamento</div>
 
@@ -159,7 +159,7 @@
             <template x-for="(p, i) in podium" :key="p.nickname">
               <div class="pod" :class="`${['second', 'first', 'third'][i]} ${p.me ? 'me' : ''}`" :style="`--c:${color(p.nickname)}`">
                 <div class="crown" x-show="i === 1">👑</div>
-                <div class="avatar" :style="`background:${color(p.nickname)}`" x-text="initials(p.nickname)"></div>
+                <div class="avatar" :style="avStyle(p.nickname)"><span x-show="!pic(p.nickname)" x-text="initials(p.nickname)"></span></div>
                 <div class="nm" x-text="p.me ? 'Tu' : p.nickname"></div><div class="ps" x-text="`${p.points} pt`"></div>
                 <div class="base display" x-text="p.pos"></div>
               </div>
@@ -169,7 +169,7 @@
             <template x-for="r in rest" :key="r.nickname">
               <div class="lr glass" :class="{ me: r.me }">
                 <span class="pos" x-text="r.pos"></span>
-                <div class="avatar" :style="`background:${color(r.nickname)}`" x-text="initials(r.nickname)"></div>
+                <div class="avatar" :style="avStyle(r.nickname)"><span x-show="!pic(r.nickname)" x-text="initials(r.nickname)"></span></div>
                 <div class="n"><span x-text="r.me ? 'Tu' : r.nickname"></span><span class="bonus" x-show="r.bonus" x-text="`+${r.bonus} bonus`"></span>
                   <small x-text="`${r.exact} esatti · ${r.signs} segni`"></small></div>
                 <div class="pt display" x-text="r.points"></div>
@@ -184,9 +184,14 @@
       <section class="page" x-show="tab === 'profilo'">
         <div class="lb-h"><h1 class="display">Profilo</h1></div>
         <div class="profile-card glass">
-          <div class="avatar" :style="`background:${color(me.nickname)}`" x-text="initials(me.nickname)"></div>
+          <div class="avatar" :style="avStyle(me.nickname)"><span x-show="!pic(me.nickname)" x-text="initials(me.nickname)"></span></div>
+          <input type="file" accept="image/*" x-ref="photo" @change="onPhoto($event)" hidden>
           <h2 class="display" x-text="me.nickname"></h2>
           <div class="muted" style="font-size:13px" x-text="myRow ? `${myRow.pos}º in classifica generale` : ''"></div>
+          <div class="photo-actions">
+            <button class="chip" @click="pickPhoto()" x-text="pic(me.nickname) ? 'Cambia foto' : 'Aggiungi foto'"></button>
+            <button class="chip" x-show="pic(me.nickname)" @click="saveAvatar('')">Togli foto</button>
+          </div>
         </div>
         <div class="stats" x-show="myRow">
           <div class="glass"><b class="display" x-text="myRow && myRow.points"></b><span>Punti</span></div>
@@ -235,6 +240,21 @@
         </div>
       </template>
 
+      <!-- ----- Profile picture preview ----- -->
+      <template x-if="avatarEdit">
+        <div>
+          <div class="sheet-back" @click="closeOverlays()"></div>
+          <div class="sheet" role="dialog" aria-label="Nuova foto profilo">
+            <div class="grab"></div>
+            <h3 class="display">Nuova foto profilo</h3>
+            <div class="avatar-preview" :style="`background-image:url('${avatarEdit.img}')`"></div>
+            <p class="count">Così ti vedranno gli altri in classifica e nei pronostici.</p>
+            <button class="btn save" :disabled="avatarEdit.saving" @click="saveAvatar(avatarEdit.img)"><span class="spinner" x-show="avatarEdit.saving"></span><span x-text="avatarEdit.saving ? 'Salvataggio…' : 'Usa questa foto'"></span></button>
+            <button class="btn ghost block" style="margin-top:10px" @click="pickPhoto()">Scegline un'altra</button>
+          </div>
+        </div>
+      </template>
+
       <!-- ----- Match detail ----- -->
       <template x-if="detail">
         <div class="detail">
@@ -271,7 +291,7 @@
             <div class="preds glass stagger">
               <template x-for="r in detailRows" :key="r.userId">
                 <div class="pr" :class="`k-${r.kind} ${r.me ? 'me' : ''}`">
-                  <div class="avatar" :style="`background:${color(r.name)}`" x-text="initials(r.name)"></div>
+                  <div class="avatar" :style="avStyle(r.name)"><span x-show="!pic(r.name)" x-text="initials(r.name)"></span></div>
                   <div class="n"><span x-text="r.nickname"></span><small x-text="KIND[r.kind]"></small></div>
                   <span class="p" x-text="predText(r)"></span>
                   <span class="pts" x-text="r.kind === 'none' || r.points === null ? '' : `+${r.points}`"></span>

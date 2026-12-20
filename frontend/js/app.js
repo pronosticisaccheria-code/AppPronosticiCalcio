@@ -10,6 +10,8 @@ const MOCK = new URLSearchParams(location.search).has('mock');
 const api = MOCK ? await import('./mock.js') : realApi;
 
 const CACHE_KEY = 'psa.cache';
+const AVATAR_KEY = 'psa.avatars';
+const AVATAR_PX = 160;
 const TZ = 'Europe/Rome';
 const fmtTime = new Intl.DateTimeFormat('it-IT', { timeZone: TZ, hour: '2-digit', minute: '2-digit' });
 const fmtKey = new Intl.DateTimeFormat('sv-SE', { timeZone: TZ }); // yyyy-mm-dd
@@ -66,6 +68,8 @@ Alpine.data('app', () => ({
   deniedEmail: '',
   errorText: '',
   gisReady: false,
+  avatarImgs: {}, // userId -> { ver, img } pictures chosen in the app, kept on the device
+  avatarEdit: null,
   mock: MOCK,
   QUICK,
   KIND: { exact: 'Esatto', sign: 'Segno', wrong: 'Sbagliato', miss: 'Non inserito', none: 'In attesa' },
@@ -84,6 +88,7 @@ Alpine.data('app', () => ({
       this.errorText = 'Configurazione mancante: SCRIPT_URL in config.js';
       return;
     }
+    try { this.avatarImgs = JSON.parse(localStorage.getItem(AVATAR_KEY)) || {}; } catch (e) { this.avatarImgs = {}; }
     if (api.session.get()) {
       const cached = this.readCache();
       if (cached) this.apply(cached, false);
@@ -110,7 +115,7 @@ Alpine.data('app', () => ({
     this.currentMatchday = data.currentMatchday;
     this.lastMatchday = data.lastMatchday;
     this.tables = data.leaderboard.tables;
-    if (fresh) { this.syncClock(data.serverTimeUtc); this.writeCache(data); }
+    if (fresh) { this.syncClock(data.serverTimeUtc); this.writeCache(data); this.loadAvatars(); }
     if (!this.md || this.md.matchday === data.matchday.matchday) this.setMatchday(data.matchday);
     this.mdCache[data.matchday.matchday] = data.matchday;
     this.view = 'main';
@@ -193,6 +198,8 @@ Alpine.data('app', () => ({
   logout() {
     api.session.clear();
     localStorage.removeItem(CACHE_KEY);
+    localStorage.removeItem(AVATAR_KEY);
+    this.avatarImgs = {};
     if (window.google && window.google.accounts) window.google.accounts.id.disableAutoSelect();
     this.sheet = null; this.detail = null;
     this.showLogin(); // leave the main screen first, then clear its data
@@ -288,9 +295,10 @@ Alpine.data('app', () => ({
   // ---------- overlays ----------
   pushOverlay() { history.pushState({ overlay: true }, ''); },
   closeOverlays(fromPopstate = false) {
-    if (!this.sheet && !this.detail) return;
+    if (!this.sheet && !this.detail && !this.avatarEdit) return;
     this.sheet = null;
     this.detail = null;
+    this.avatarEdit = null;
     if (!fromPopstate && history.state && history.state.overlay) history.back();
   },
   openSheet(m) {
@@ -346,6 +354,82 @@ Alpine.data('app', () => ({
     const c = { exact: 0, sign: 0, wrong: 0, miss: 0 };
     this.detailRows.forEach((r) => { if (c[r.kind] !== undefined) c[r.kind] += 1; });
     return c;
+  },
+
+  // ---------- profile pictures ----------
+  /** Downloads the pictures chosen in the app only when a version differs from the one on the device. */
+  async loadAvatars() {
+    const stale = this.players.some((p) => p.avatarVer && (this.avatarImgs[p.userId] || {}).ver !== p.avatarVer);
+    if (!stale) return;
+    try {
+      const imgs = await api.call('getAvatars');
+      const next = {};
+      this.players.forEach((p) => { if (p.avatarVer && imgs[p.userId]) next[p.userId] = { ver: p.avatarVer, img: imgs[p.userId] }; });
+      this.avatarImgs = next;
+      this.saveAvatarImgs();
+    } catch (e) { /* not critical: initials are shown */ }
+  },
+  saveAvatarImgs() {
+    try { localStorage.setItem(AVATAR_KEY, JSON.stringify(this.avatarImgs)); } catch (e) { /* storage full */ }
+  },
+  /** Picture of a player by nickname (leaderboard rows only have the nickname). */
+  pic(nickname) {
+    const p = this.players.find((x) => x.nickname === nickname) || (this.me && this.me.nickname === nickname ? this.me : null);
+    if (!p) return '';
+    if (p.avatar) return p.avatar;
+    const local = this.avatarImgs[p.userId];
+    return p.avatarVer && local && local.ver === p.avatarVer ? local.img : '';
+  },
+  avStyle(nickname) {
+    const url = this.pic(nickname);
+    const bg = `background-color:${this.color(nickname)}`;
+    return url ? `${bg};background-image:url("${url.replace(/["\\\n]/g, '')}")` : bg;
+  },
+  pickPhoto() { this.$refs.photo.value = ''; this.$refs.photo.click(); },
+  /** Crops the chosen photo to a centred square, scales it to AVATAR_PX and compresses it (about 5-15 KB). */
+  async onPhoto(ev) {
+    const file = ev.target.files && ev.target.files[0];
+    if (!file) return;
+    if (!file.type.startsWith('image/')) { this.showToast('Scegli un\'immagine', 'err'); return; }
+    const url = URL.createObjectURL(file);
+    try {
+      const img = await new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ko; i.src = url; });
+      const side = Math.min(img.naturalWidth, img.naturalHeight);
+      const canvas = document.createElement('canvas');
+      canvas.width = AVATAR_PX; canvas.height = AVATAR_PX;
+      const ctx = canvas.getContext('2d');
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(img, (img.naturalWidth - side) / 2, (img.naturalHeight - side) / 2, side, side, 0, 0, AVATAR_PX, AVATAR_PX);
+      let data = canvas.toDataURL('image/jpeg', 0.82);
+      if (data.length > 38000) data = canvas.toDataURL('image/jpeg', 0.6);
+      if (!this.avatarEdit) this.pushOverlay();
+      this.avatarEdit = { img: data, saving: false };
+    } catch (e) {
+      this.showToast('Impossibile leggere questa immagine', 'err');
+    } finally {
+      URL.revokeObjectURL(url);
+    }
+  },
+  async saveAvatar(image) {
+    if (this.avatarEdit) this.avatarEdit.saving = true;
+    try {
+      const res = await api.call('saveAvatar', { image });
+      const apply = (p) => { if (p) Object.assign(p, { avatar: res.avatar, avatarVer: res.avatarVer }); };
+      apply(this.players.find((p) => p.userId === this.me.userId));
+      apply(this.me);
+      const imgs = { ...this.avatarImgs };
+      if (res.avatarVer && res.image) imgs[this.me.userId] = { ver: res.avatarVer, img: res.image };
+      else delete imgs[this.me.userId];
+      this.avatarImgs = imgs;
+      this.saveAvatarImgs();
+      const cached = this.readCache();
+      if (cached) { cached.me = this.me; cached.players = this.players; this.writeCache(cached); }
+      this.closeOverlays();
+      this.showToast(image ? 'Foto profilo aggiornata' : 'Foto rimossa', 'ok');
+    } catch (e) {
+      if (this.avatarEdit) this.avatarEdit.saving = false;
+      this.handleError(e);
+    }
   },
 
   // ---------- leaderboard & profile ----------
