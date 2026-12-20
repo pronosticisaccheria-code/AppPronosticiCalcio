@@ -39,6 +39,52 @@ const Setup = (() => {
     return removed;
   };
 
+  /** Room for predictions: data rows 2..PREDICTION_ROWS+1 (9 players x 380 matches = 3,420). */
+  const PREDICTION_ROWS = 5000;
+  const PRED_REF = /(Predictions!\$([A-Z]+)\$2:\$\2\$)(\d+)/g;
+
+  /** Pure: widens every Predictions!$X$2:$X$n range in a formula to `lastRow` (never narrows). */
+  const widenRefs = (formula, lastRow) => String(formula).replace(PRED_REF, (all, head, col, n) => (Number(n) < lastRow ? `${head}${lastRow}` : all));
+
+  /**
+   * Makes Predictions hold PREDICTION_ROWS rows: adds rows, copies the formula columns of row 2 down,
+   * and widens the Predictions ranges used by the Leaderboard totals (PointsByMatchday is rewritten by Scoring).
+   */
+  const ensurePredictionRows = () => {
+    const sheet = Sheets.sheet('Predictions');
+    const lastRow = PREDICTION_ROWS + 1;
+    const out = [];
+    if (sheet.getMaxRows() < lastRow) {
+      out.push(`righe ${sheet.getMaxRows() - 1} -> ${PREDICTION_ROWS}`);
+      sheet.insertRowsAfter(sheet.getMaxRows(), lastRow - sheet.getMaxRows());
+    }
+    const width = sheet.getLastColumn();
+    const top = sheet.getRange(2, 1, 1, width).getFormulas()[0];
+    const bottom = sheet.getRange(lastRow, 1, 1, width).getFormulas()[0];
+    const toCopy = top.map((f, j) => (f && !bottom[j] ? j + 1 : 0)).filter(Boolean);
+    toCopy.forEach((c) => sheet.getRange(2, c).copyTo(sheet.getRange(3, c, lastRow - 2, 1), SpreadsheetApp.CopyPasteType.PASTE_FORMULA, false));
+    if (toCopy.length) out.push(`formule copiate fino alla riga ${lastRow} (${toCopy.length} colonne)`);
+
+    const lb = Sheets.sheet('Leaderboard');
+    const rows = lb.getLastRow() - 2;
+    let widened = 0;
+    if (rows > 0) {
+      const range = lb.getRange(3, 1, rows, lb.getLastColumn());
+      const formulas = range.getFormulas();
+      for (let c = 0; c < formulas[0].length; c++) {
+        const column = formulas.map((r) => r[c]);
+        if (!column.every(Boolean)) continue; // only columns made entirely of formulas are rewritten
+        const next = column.map((f) => widenRefs(f, lastRow));
+        if (next.some((f, i) => f !== column[i])) {
+          lb.getRange(3, c + 1, rows, 1).setFormulas(next.map((f) => [f]));
+          widened += 1;
+        }
+      }
+    }
+    if (widened) out.push(`Leaderboard: ${widened} colonne estese alla riga ${lastRow}`);
+    return `Predictions: ${out.length ? out.join(', ') : `spazio per ${PREDICTION_ROWS} pronostici gia pronto`}`;
+  };
+
   /** Rewrites the Predictions point formulas so that they read pointsSign/pointsExact from Config (THINKING D-18). */
   const fixPointFormulas = () => {
     const sheet = Sheets.sheet('Predictions');
@@ -93,6 +139,7 @@ const Setup = (() => {
     if (toAdd.length) Sheets.sheet('Config').getRange(Sheets.sheet('Config').getLastRow() + 1, 1, toAdd.length, 3).setValues(toAdd);
     out.push(toAdd.length ? `Config: aggiunte ${toAdd.map(([k]) => k).join(', ')}` : 'Config: tutte le chiavi presenti');
 
+    out.push(ensurePredictionRows());
     out.push(fixPointFormulas());
     out.push(Scoring.install());
     const old = ['bonusSignsThreshold', 'bonusPoints'].filter((k) => k in cfg);
@@ -110,7 +157,7 @@ const Setup = (() => {
     return out.join('\n');
   };
 
-  return { run, removeTriggers };
+  return { run, removeTriggers, widenRefs };
 })();
 
 function setup() {

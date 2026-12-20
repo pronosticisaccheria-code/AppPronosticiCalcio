@@ -66,6 +66,11 @@ Account di test: **A** admin/proprietario, **B** giocatore, **C** non in whiteli
 - [x] R.2 Indicatore "Aggiornamento" in alto: animazione a scatti → rifarlo fluido (solo `opacity`/`transform`, niente cambi di layout, entrata/uscita morbide, niente lampeggi per richieste brevi).
 - [x] R.3 Cambio giornata lento → precaricare in sottofondo la giornata corrente ±3 (tenute in memoria e sul telefono); al clic la giornata appare subito e si precarica la successiva nella stessa direzione. Valutare un'azione backend che restituisca più giornate in una richiesta.
 
+### Cambio stagione (da fare prima dell'estate 2027)
+- [ ] `archiveSeason()`: copia completa del foglio in Drive ("… 2026-27 archivio") + scheda `Storico` con le classifiche finali (stagione, fase, pos, giocatore, punti, esatti, segni, giornate perfette).
+- [ ] `newSeason()`: svuota Predictions e Matches (formule intatte), `season` + 1 in Config, sync della nuova stagione; Users, foto e Config restano.
+- [ ] App: sezione "Albo d'oro" letta da `Storico`.
+
 ## Fase 6 — Consegna (installazione da zero sugli account del gruppo)
 - [ ] 6.1 👤 Account Google dedicato del gruppo + GitHub + football-data.org.
 - [ ] 6.2 👤 Nuovo Sheet (Impostazioni internazionali = **Stati Uniti**, fuso Europa/Roma) + script → `.clasp.json` con il nuovo Script ID → `clasp push` → Script Properties → eseguire `setup()` → compilare `Users`.
@@ -81,6 +86,7 @@ Manutenzione: nuova stagione → `season` in Config + `syncMatches()`; nuovo ami
 
 ## Diario (la voce più recente in cima)
 
+**2026-12-20 (sera)** — `testB` disattivato, `setup()` ok: non compare in classifica. Spazio pronostici portato a 5.000 righe (`setup()` aggiunge le righe, copia le formule e allarga i riferimenti della Leaderboard; 9 test). Discusso il cambio stagione (voce in Fase 6). Prossimo passo 👤: `setup()`.
 **2026-12-20 (pomeriggio, 3)** — Importazione fatta dall'utente (3 pronostici di prova ripristinati, 12 nuovi, 7 dell'account di prova tolti): classifica giusta, giornata perfetta ok. Aggiunti: stella delle giornate perfette anche sul podio; utenti con `active` = FALSE nascosti dalle classifiche (colonna A della Leaderboard scritta da `setup()`), testato sul foglio di prova. Prossimo passo 👤: `active` = FALSE per l'account di prova → `setup()`.
 **2026-12-20 (pomeriggio, 2)** — Il foglio online aveva pronostici modificati per prova: i dati veri sono quelli del file aggiornato. Aggiunto `backend/importer.js` (`importPreview()` / `importNow()`): sostituisce le colonne dati di Predictions con la scheda `Import` (da `sheet/Import.csv`, 1.120 pronostici, giornate 1–16), abbinando le partite per giornata e squadre. Test sui dati veri: rispetto al foglio iniziale 1.108 uguali, 12 nuovi, 0 errori. Prossimo passo 👤: importare il CSV → `importPreview()` → `importNow()` → `setup()` → nuova versione del deployment.
 **2026-12-20 (pomeriggio)** — Verificato il file aggiornato dei pronostici (vecchio formato): 2 segni mancanti scritti a mano (+1 a due giocatori); il +16 di una 13ª era la regola vera del bonus. Nuova regola **giornata perfetta** (THINKING Q-15, D-22) al posto del bonus di fase: `backend/scoring.js` scrive le formule di PointsByMatchday e Leaderboard da `setup()`, `perfectMatchdayPoints` in Config, avviso ★ nella giornata, badge in classifica. Calendario: le partite recuperate fuori settimana compaiono come giorno in più dorato. Test: 11 nuovi (isPerfect), 28 controlli delle formule su un foglio di prova, vecchi test ok, frontend provato con `?mock`. Prossimo passo 👤: `clasp push` → `setup()` → nuova versione del deployment; poi conversione del file nel nuovo formato.
