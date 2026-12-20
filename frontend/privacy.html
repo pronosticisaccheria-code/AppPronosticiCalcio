@@ -2,36 +2,90 @@
 <html lang="it">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#040705">
   <title>Privacy - Pronostici Serie A</title>
+  <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/app.css">
   <style>
-    body { font-family: system-ui, sans-serif; max-width: 42rem; margin: 2rem auto; padding: 0 1rem; line-height: 1.6; color: #1f2933; }
-    h1 { font-size: 1.6rem; }
-    h2 { font-size: 1.15rem; margin-top: 1.8rem; }
+    .privacy { max-width: 560px; margin: 0 auto; padding: calc(28px + var(--safe-t)) 20px calc(48px + var(--safe-b)); animation: fade .35s var(--ease) both; }
+    .privacy .back { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; color: var(--muted); text-decoration: none; padding: 8px 14px; border-radius: 999px; }
+    .privacy h1 { font-size: 36px; line-height: 1.05; margin: 22px 0 10px; }
+    .privacy h1 span { color: var(--main); }
+    .privacy .lead { color: var(--muted); font-size: 15px; line-height: 1.6; margin-bottom: 22px; }
+    .privacy section { border-radius: var(--r-lg); padding: 18px 20px; margin-bottom: 12px; }
+    .privacy h2 { font-size: 17px; margin-bottom: 10px; display: flex; align-items: center; gap: 10px; }
+    .privacy h2 .ic { width: 30px; height: 30px; border-radius: 10px; display: grid; place-items: center; font-size: 15px; background: var(--main-soft); flex: none; }
+    .privacy p, .privacy li { font-size: 14px; line-height: 1.65; color: rgba(255,255,255,.82); }
+    .privacy ul { padding-left: 18px; display: grid; gap: 6px; }
+    .privacy li::marker { color: var(--main); }
+    .privacy b { color: #fff; }
+    .privacy .foot { text-align: center; font-size: 12px; color: var(--muted); margin-top: 20px; }
   </style>
 </head>
 <body>
-  <h1>Informativa sulla privacy</h1>
-  <p><strong>Pronostici Serie A</strong> è un'applicazione privata e gratuita, usata da un gruppo ristretto di amici per giocare ai pronostici sulle partite di Serie A. Non ha scopi commerciali.</p>
+  <div class="pitch" aria-hidden="true">
+    <svg viewBox="0 0 680 1050" fill="none" stroke="#fff" stroke-width="5">
+      <rect x="20" y="20" width="640" height="1010" rx="6"/><line x1="20" y1="525" x2="660" y2="525"/>
+      <circle cx="340" cy="525" r="92"/><circle cx="340" cy="525" r="6" fill="#fff"/>
+      <rect x="138" y="20" width="404" height="165"/><rect x="248" y="20" width="184" height="55"/><path d="M262 185a92 92 0 00156 0"/><circle cx="340" cy="130" r="5" fill="#fff"/>
+      <rect x="138" y="865" width="404" height="165"/><rect x="248" y="975" width="184" height="55"/><path d="M262 865a92 92 0 01156 0"/><circle cx="340" cy="920" r="5" fill="#fff"/>
+    </svg>
+  </div>
 
-  <h2>Quali dati usiamo</h2>
-  <ul>
-    <li><strong>Dal tuo account Google</strong>: indirizzo email, nome e immagine del profilo, ricevuti al momento dell'accesso con "Accedi con Google". Non chiediamo e non riceviamo nessun altro dato né accesso al tuo account.</li>
-    <li><strong>I tuoi pronostici</strong>: i risultati che inserisci per ogni partita e la data di inserimento.</li>
-  </ul>
+  <main class="privacy">
+    <a class="back glass" href="./">← Torna all'app</a>
+    <h1 class="display">Informativa<br><span>sulla privacy</span></h1>
+    <p class="lead"><b>Pronostici Serie A</b> è un'applicazione privata e gratuita, usata da un gruppo ristretto di colleghi per giocare ai pronostici sulle partite di Serie A. Non ha scopi commerciali.</p>
 
-  <h2>Perché li usiamo</h2>
-  <ul>
-    <li>L'email serve solo a verificare che tu faccia parte del gruppo autorizzato.</li>
-    <li>Nome, immagine e pronostici servono a mostrare le classifiche agli altri partecipanti.</li>
-  </ul>
+    <section class="glass">
+      <h2><span class="ic">📋</span>Quali dati usiamo</h2>
+      <ul>
+        <li><b>Il tuo indirizzo email Google</b>, ricevuto quando accedi con "Accedi con Google". Google ci invia anche nome e immagine del profilo, ma non li salviamo né li usiamo. Non abbiamo nessun altro accesso al tuo account.</li>
+        <li><b>Il tuo soprannome</b>, scelto con l'amministratore del gruppo.</li>
+        <li><b>I tuoi pronostici</b>: i risultati che inserisci per ogni partita e la data di inserimento.</li>
+        <li><b>La tua foto profilo</b>, solo se decidi di caricarla. Prima dell'invio l'app la ritaglia e la riduce sul tuo telefono a una piccola immagine (160×160 pixel); l'originale non lascia mai il dispositivo. Puoi toglierla quando vuoi dal Profilo.</li>
+      </ul>
+    </section>
 
-  <h2>Dove sono conservati</h2>
-  <p>I dati sono salvati in un foglio Google Sheets privato, accessibile solo all'amministratore del gruppo. Non vengono venduti, ceduti o condivisi con terzi, e non vengono usati per pubblicità o profilazione.</p>
+    <section class="glass">
+      <h2><span class="ic">🎯</span>Perché li usiamo</h2>
+      <ul>
+        <li>L'email serve solo a verificare che tu faccia parte del gruppo autorizzato.</li>
+        <li>Soprannome, foto e pronostici servono a mostrare classifiche e risultati agli altri partecipanti. I pronostici degli altri diventano visibili solo all'inizio di ogni partita.</li>
+      </ul>
+    </section>
 
-  <h2>Cancellazione</h2>
-  <p>Puoi chiedere in qualsiasi momento all'amministratore del gruppo di cancellare i tuoi dati.</p>
+    <section class="glass">
+      <h2><span class="ic">🔒</span>Sicurezza</h2>
+      <ul>
+        <li>L'app e il server comunicano solo tramite <b>connessione cifrata (HTTPS)</b>: pronostici e foto viaggiano protetti e non possono essere letti da chi si trova sulla stessa rete.</li>
+        <li>I dati sono conservati sui server di Google, che li <b>cifra anche quando sono archiviati</b>.</li>
+        <li>Non si tratta di cifratura "end-to-end": l'amministratore del gruppo, che gestisce il foglio, può vedere i dati salvati, foto comprese.</li>
+        <li>Ogni controllo (chi può entrare, chi può modificare cosa, la chiusura dei pronostici) avviene sul server, non sul telefono.</li>
+      </ul>
+    </section>
 
-  <p><a href="./">Torna all'app</a></p>
+    <section class="glass">
+      <h2><span class="ic">🗂️</span>Dove sono conservati</h2>
+      <p>I dati sono salvati in un foglio Google Sheets privato, accessibile solo all'amministratore del gruppo. Non vengono venduti, ceduti o condivisi con terzi, e non vengono usati per pubblicità o profilazione.</p>
+      <p style="margin-top:10px">Sul tuo telefono l'app conserva una chiave di accesso (per non chiederti il login a ogni apertura, valida al massimo 60 giorni) e una copia dei dati delle giornate, per aprirsi subito anche senza rete. Con "Esci da questo dispositivo" nel Profilo vengono cancellate.</p>
+    </section>
+
+    <section class="glass">
+      <h2><span class="ic">🌐</span>Servizi esterni</h2>
+      <p>Per funzionare l'app carica il carattere tipografico da Google Fonts, una libreria da jsDelivr e gli stemmi delle squadre da football-data.org. Questi servizi vedono solo l'indirizzo IP del tuo dispositivo, come per qualsiasi sito, e nessun dato del gioco.</p>
+    </section>
+
+    <section class="glass">
+      <h2><span class="ic">🗑️</span>Cancellazione</h2>
+      <p>Puoi chiedere in qualsiasi momento all'amministratore del gruppo di cancellare i tuoi dati.</p>
+    </section>
+
+    <p class="foot">Pronostici Serie A · <a href="./" style="color:inherit">Torna all'app</a></p>
+  </main>
 </body>
 </html>
