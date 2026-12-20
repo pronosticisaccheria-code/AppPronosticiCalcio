@@ -150,6 +150,8 @@ img { display: block; }
 .mypred b.k-exact { background: rgba(255,210,74,.16); color: var(--gold); }
 .mypred b.k-wrong { background: rgba(255,95,109,.12); color: var(--wrong); }
 .lockin { font-size: 11.5px; color: var(--muted); display: inline-flex; align-items: center; gap: 5px; }
+.lockin.saving .spinner { width: 11px; height: 11px; border-width: 2px; }
+.lockin.saved { color: var(--main); font-weight: 600; animation: fade .3s var(--ease) both; }
 .pts-badge { font-weight: 800; font-size: 13px; }
 
 /* ----- prediction sheet -------------------------------------------------- */

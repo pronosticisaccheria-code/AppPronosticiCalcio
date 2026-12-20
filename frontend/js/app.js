@@ -68,6 +68,8 @@ Alpine.data('app', () => ({
   deniedEmail: '',
   errorText: '',
   gisReady: false,
+  pending: {}, // matchId -> { state: 'saving' | 'done', seq, before } for optimistic saves
+  saveSeq: 0,
   avatarImgs: {}, // userId -> { ver, img } pictures chosen in the app, kept on the device
   avatarEdit: null,
   mock: MOCK,
@@ -313,22 +315,42 @@ Alpine.data('app', () => ({
     this.$nextTick(() => { s.bump = side; });
   },
   pick(h, a) { this.sheet.home = h; this.sheet.away = a; },
-  async save() {
+  /**
+   * Optimistic save: the card shows the new prediction at once and the request runs in the background.
+   * If the server refuses (match started, no network...) the card goes back to the previous prediction.
+   * The device cache is updated only after the server confirms.
+   */
+  save() {
     const s = this.sheet;
-    if (!s || s.saving) return;
-    if (this.isLocked(s.m)) { this.closeOverlays(); this.showToast('Troppo tardi: la partita è iniziata', 'err'); return; }
-    s.saving = true;
-    try {
-      await api.call('savePrediction', { matchId: s.m.matchId, predHome: s.home, predAway: s.away });
-      s.m.myPrediction = { predHome: s.home, predAway: s.away, points: null };
+    if (!s) return;
+    const m = s.m;
+    if (this.isLocked(m)) { this.closeOverlays(); this.showToast('Troppo tardi: la partita è iniziata', 'err'); return; }
+    const before = this.pending[m.matchId] && this.pending[m.matchId].before !== undefined ? this.pending[m.matchId].before : m.myPrediction;
+    const seq = (this.saveSeq += 1);
+    const pred = { predHome: s.home, predAway: s.away };
+    m.myPrediction = { ...pred, points: null };
+    this.pending = { ...this.pending, [m.matchId]: { state: 'saving', seq, before } };
+    this.closeOverlays();
+    api.call('savePrediction', { matchId: m.matchId, ...pred }).then(() => {
+      if ((this.pending[m.matchId] || {}).seq !== seq) return; // a newer save of the same match is running
+      this.pending = { ...this.pending, [m.matchId]: { state: 'done', seq } };
       this.persistMatchday();
-      this.closeOverlays();
-      this.showToast(`Pronostico salvato: ${s.home}-${s.away}`, 'ok');
-    } catch (e) {
-      s.saving = false;
-      if (e.code === 'LOCKED') { this.closeOverlays(); this.showToast('Troppo tardi: la partita è iniziata', 'err'); this.goMatchday(this.md.matchday); return; }
-      this.handleError(e);
-    }
+      setTimeout(() => {
+        if ((this.pending[m.matchId] || {}).seq !== seq) return;
+        const { [m.matchId]: drop, ...rest } = this.pending;
+        this.pending = rest;
+      }, 2200);
+    }).catch((e) => {
+      if ((this.pending[m.matchId] || {}).seq !== seq) return;
+      m.myPrediction = before;
+      const { [m.matchId]: drop, ...rest } = this.pending;
+      this.pending = rest;
+      const what = `${m.homeTeam}-${m.awayTeam}`;
+      if (e.code === 'LOCKED') { this.showToast(`${what}: troppo tardi, la partita è iniziata`, 'err'); this.goMatchday(this.md.matchday); return; }
+      if (e.code === 'NETWORK') { this.offline = true; this.showToast(`${what}: non salvato, sei offline`, 'err'); return; }
+      if (e.code === 'INVALID_TOKEN' || e.code === 'NOT_AUTHORIZED') { this.handleError(e); return; }
+      this.showToast(`${what}: non salvato, riprova`, 'err');
+    });
   },
   persistMatchday() {
     const cached = this.readCache();

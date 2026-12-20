@@ -27,8 +27,8 @@ const Store = (() => {
   };
 
   // Predictions are stored as compact arrays to keep the snapshot small.
-  const packPrediction = (p) => [p.userId, p.matchId, p.predHome, p.predAway, p.points];
-  const unpackPrediction = (a) => ({ userId: a[0], matchId: a[1], predHome: a[2], predAway: a[3], points: a[4] });
+  const packPrediction = (p) => [p.userId, p.matchId, p.predHome, p.predAway, p.points, p.row];
+  const unpackPrediction = (a) => ({ userId: a[0], matchId: a[1], predHome: a[2], predAway: a[3], points: a[4], row: a[5] });
 
   const write = (snapshot) => {
     const text = JSON.stringify({ ...snapshot, predictions: snapshot.predictions.map(packPrediction) });
@@ -71,6 +71,7 @@ const Store = (() => {
   const build = () => {
     const startGeneration = generation();
     const users = usersFromSheet();
+    const predictions = Predictions.loadAll();
     const snapshot = {
       builtAt: new Date().toISOString(),
       config: Sheets.config(),
@@ -78,7 +79,8 @@ const Store = (() => {
       users: users.list,
       usersLastLoginCol: users.lastLoginCol,
       matches: Matches.load(),
-      predictions: Predictions.load(),
+      predictions: predictions.list,
+      nextFreeRow: predictions.nextFreeRow,
       leaderboard: Leaderboard.parse(Sheets.sheet('Leaderboard').getDataRange().getValues(), null).tables,
     };
     if (generation() === startGeneration) write(snapshot);
@@ -93,13 +95,14 @@ const Store = (() => {
     bumpGeneration();
   };
 
-  /** Inserts or updates one prediction in the cached snapshot. Call while holding the script lock. */
-  const patchPrediction = (prediction) => {
+  /** Inserts or updates one prediction in the cached snapshot (and the next free row). Call while holding the script lock. */
+  const patchPrediction = (prediction, nextFreeRow) => {
     const snapshot = readCached();
     if (!snapshot) { invalidate(); return; }
     const i = snapshot.predictions.findIndex((p) => p.userId === prediction.userId && p.matchId === prediction.matchId);
     if (i >= 0) snapshot.predictions[i] = { ...snapshot.predictions[i], ...prediction };
     else snapshot.predictions.push({ points: null, ...prediction });
+    if (nextFreeRow) snapshot.nextFreeRow = nextFreeRow;
     write(snapshot);
     bumpGeneration();
   };

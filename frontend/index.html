@@ -141,7 +141,7 @@
                     <div class="foot"><span class="mypred">Il tuo <b x-text="predText(m.myPrediction)"></b></span><span class="lockin">🔒 Chiuso · vedi gli altri ›</span></div>
                   </template>
                   <template x-if="state(m) === 'mine' || (state(m) === 'postponed' && m.myPrediction)">
-                    <div class="foot"><span class="mypred">Il tuo <b x-text="predText(m.myPrediction)"></b></span><span class="lockin">✎ Modifica</span></div>
+                    <div class="foot"><span class="mypred">Il tuo <b x-text="predText(m.myPrediction)"></b></span><span class="lockin" x-show="!pending[m.matchId]">✎ Modifica</span><span class="lockin saving" x-show="pending[m.matchId] && pending[m.matchId].state === 'saving'"><span class="spinner"></span>Salvataggio…</span><span class="lockin saved" x-show="pending[m.matchId] && pending[m.matchId].state === 'done'">✓ Salvato</span></div>
                   </template>
                   <template x-if="state(m) === 'open' || (state(m) === 'postponed' && !m.myPrediction)">
                     <span class="btn cta">＋ Inserisci pronostico</span>
@@ -240,7 +240,7 @@
             </div>
             <div class="count" x-show="sheet.m.status !== 'POSTPONED'">⏱ Si chiude tra <b x-text="closesIn(sheet.m)"></b></div>
             <div class="count" x-show="sheet.m.status === 'POSTPONED'">Partita rinviata: modificabile fino alla nuova data</div>
-            <button class="btn save" :disabled="sheet.saving" @click="save()"><span class="spinner" x-show="sheet.saving"></span><span x-text="sheet.saving ? 'Salvataggio…' : 'Salva pronostico'"></span></button>
+            <button class="btn save" @click="save()">Salva pronostico</button>
           </div>
         </div>
       </template>

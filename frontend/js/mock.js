@@ -2,7 +2,9 @@
  * Fake API for working on the interface without logging in: open index.html?mock.
  * Same interface as api.js. Data: matchday 16 with kickoffs relative to now, invented players.
  */
-export { ApiError } from './api.js';
+import { ApiError } from './api.js';
+
+export { ApiError };
 
 let stored = 'mock';
 export const session = { get: () => stored, set: (t) => { stored = t; }, clear: () => { stored = null; } };
@@ -65,7 +67,9 @@ const answer = async (action, payload) => {
       };
     case 'getMatchday': return { ...md(payload.matchday), serverTimeUtc: iso(Date.now()) };
     case 'getLeaderboard': return leaderboard;
-    case 'savePrediction': return { ...payload, updatedAt: iso(Date.now()) };
+    case 'savePrediction': // 20 home goals simulates a refused save, to try the rollback
+      if (payload.predHome === 20) throw new ApiError('LOCKED', 'Pronostico chiuso');
+      return { ...payload, updatedAt: iso(Date.now()) };
     case 'saveAvatar': {
       const image = payload.image || '';
       const ver = image ? String(image.length) : null;
