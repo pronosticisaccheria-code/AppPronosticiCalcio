@@ -60,7 +60,20 @@ const HISTORY = {
   Andrea: [9, 4, 11, 5, 11, 8, 7, 14, 7, 7, 10, 11, 9, 4, 5, 1], Paolo: [6, 7, 8, 9, 8, 5, 8, 8, 11, 12, 10, 6, 8, 3, 4, 2],
   Simone: [8, 8, 5, 3, 9, 7, 8, 9, 9, 4, 6, 9, 11, 6, 3, 3],
 };
-const leaderboard = { tables: [table('Generale', 1), table('Apertura', 1), table('Clausura', 0)] };
+// Albo d'oro (closed seasons, invented). ?mock&estate shows the summer screen (season over).
+const SUMMER = new URLSearchParams(location.search).has('estate');
+const pod = (...l) => l.map(([nickname, points], i) => ({ pos: i + 1, nickname, points }));
+const hall = [
+  { season: 2025, label: '2025/26', perfect: { count: 2, nicknames: ['Simone'] }, tables: [
+    { name: 'Generale', podium: pod(['Paolo', 241], ['Ale', 236], ['Simone', 229]) },
+    { name: 'Apertura', podium: pod(['Ale', 125], ['Paolo', 119], ['Teo', 114]) },
+    { name: 'Clausura', podium: pod(['Simone', 127], ['Paolo', 122], ['Matteo', 117]) }] },
+  { season: 2024, label: '2024/25', perfect: null, tables: [
+    { name: 'Generale', podium: pod(['Andrea', 228], ['Fede', 224], ['Paolo', 219]) },
+    { name: 'Apertura', podium: pod(['Fede', 118], ['Andrea', 116], ['Nico', 109]) },
+    { name: 'Clausura', podium: pod(['Andrea', 112], ['Paolo', 110], ['Ale', 107]) }] },
+];
+const leaderboard = { tables: [table('Generale', 1), table('Apertura', 1), table('Clausura', 0)], hall: SUMMER ? hall : hall.slice(1) };
 const days = new Map();
 let avatars = {};
 
@@ -77,7 +90,7 @@ const answer = async (action, payload) => {
         me: { userId: 'ale', nickname: 'Ale', role: 'player', avatar: null, avatarVer: PLAYERS[0].avatarVer || null },
         config: { appTitle: 'Pronostici Serie A', season: 2026, pointsSign: 1, pointsExact: 2, perfectMatchdayPoints: 30, lockMinutesBeforeKickoff: 0 },
         phases: [{ phase: 'Apertura', fromMatchday: 1, toMatchday: 19 }, { phase: 'Clausura', fromMatchday: 20, toMatchday: 38 }],
-        players: PLAYERS, currentMatchday: 16, lastMatchday: 38, matchday: md(payload.matchday || 16), leaderboard, serverTimeUtc: iso(Date.now()),
+        players: PLAYERS, currentMatchday: 16, lastMatchday: 38, matchday: md(payload.matchday || 16), leaderboard, seasonClosed: SUMMER, serverTimeUtc: iso(Date.now()),
       };
     case 'getMatchday': return { ...md(payload.matchday), serverTimeUtc: iso(Date.now()) };
     case 'getMatchdays': {

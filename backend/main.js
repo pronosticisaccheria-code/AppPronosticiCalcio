@@ -6,6 +6,7 @@
  *   stopSync()     removes the sync trigger
  *   syncTick()     trigger handler, do not run by hand
  *   onEdit()       simple trigger: a manual edit of the sheet drops the API cache
+ *   onOpen()       simple trigger: "Pronostici" menu with Chiudi stagione / Nuova stagione (Season)
  */
 const Setup = (() => {
   // Built lazily: Apps Script may load main.js before sync.js.
@@ -190,4 +191,39 @@ function syncTick() {
 /** Simple trigger: any manual edit (Config, Users, manualOverride, ...) must be visible in the app at once. */
 function onEdit() {
   Store.invalidate();
+}
+
+/** Simple trigger: adds the "Pronostici" menu to the spreadsheet (visible only to who can edit it). */
+function onOpen() {
+  SpreadsheetApp.getUi().createMenu('Pronostici')
+    .addItem('Chiudi stagione…', 'menuCloseSeason')
+    .addItem('Nuova stagione…', 'menuNewSeason')
+    .addToUi();
+}
+
+function menuCloseSeason() {
+  const ui = SpreadsheetApp.getUi();
+  const season = Season.label(Sheets.config().season);
+  const ok = ui.alert(`Chiudi stagione ${season}`,
+    `Salva i pronostici della stagione ${season} e le classifiche finali nello Storico, poi ferma l'aggiornamento dei risultati.\n`
+    + 'Da fare dopo l\'ultima giornata. Non cancella niente.', ui.ButtonSet.OK_CANCEL);
+  if (ok !== ui.Button.OK) return;
+  const result = Season.close();
+  if (!result.open) { ui.alert(result.message); return; }
+  // Matches still to play (e.g. a postponed match that will never be played): ask before closing anyway.
+  const again = ui.prompt('Partite ancora da giocare', `${result.message}\n\nSe sono partite che non verranno piu giocate, scrivi CHIUDI per chiudere comunque.`, ui.ButtonSet.OK_CANCEL);
+  if (again.getSelectedButton() !== ui.Button.OK || again.getResponseText().trim().toUpperCase() !== 'CHIUDI') { ui.alert('Stagione non chiusa. Foglio non modificato.'); return; }
+  ui.alert(Season.close({ allowOpen: true }).message);
+}
+
+function menuNewSeason() {
+  const ui = SpreadsheetApp.getUi();
+  const cfg = Sheets.config();
+  const next = Season.label(Number(cfg.season) + 1);
+  const answer = ui.prompt(`Nuova stagione ${next}`,
+    `Carica il calendario ${next} e AZZERA partite e pronostici della stagione ${Season.label(cfg.season)} (che deve essere gia chiusa).\n`
+    + 'Giocatori, foto e regole restano. Per confermare scrivi NUOVA.', ui.ButtonSet.OK_CANCEL);
+  if (answer.getSelectedButton() !== ui.Button.OK) return;
+  if (answer.getResponseText().trim().toUpperCase() !== 'NUOVA') { ui.alert('Annullato: non hai scritto NUOVA. Foglio non modificato.'); return; }
+  ui.alert(Season.start().message);
 }

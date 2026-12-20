@@ -77,6 +77,8 @@ Alpine.data('app', () => ({
   selectedDay: null,
   tables: [],
   lbTab: 'Generale',
+  hall: [], // Albo d'oro: closed seasons, newest first
+  seasonClosed: false, // summer: the season is over and the next one is not loaded yet
   detail: null,
   sheet: null,
   toast: null,
@@ -154,6 +156,8 @@ Alpine.data('app', () => ({
     this.currentMatchday = data.currentMatchday;
     this.lastMatchday = data.lastMatchday;
     this.tables = data.leaderboard.tables;
+    this.hall = data.leaderboard.hall || [];
+    this.seasonClosed = Boolean(data.seasonClosed);
     const md = data.matchday; // always the current matchday
     this.mdCache[md.matchday] = md;
     if (fresh) { this.syncClock(data.serverTimeUtc); this.writeCache(data); this.mdAt[md.matchday] = Date.now(); this.loadAvatars(); }
@@ -293,7 +297,7 @@ Alpine.data('app', () => ({
     if (window.google && window.google.accounts) window.google.accounts.id.disableAutoSelect();
     this.sheet = null; this.detail = null;
     this.showLogin(); // leave the main screen first, then clear its data
-    this.$nextTick(() => Object.assign(this, { me: null, md: null, mdCache: {}, mdAt: {}, followCurrent: true, tables: [], tab: 'giornata', history: null, histAt: 0, garaSel: null, garaPhase: 'Generale' }));
+    this.$nextTick(() => Object.assign(this, { me: null, md: null, mdCache: {}, mdAt: {}, followCurrent: true, tables: [], hall: [], seasonClosed: false, lbTab: 'Generale', tab: 'giornata', history: null, histAt: 0, garaSel: null, garaPhase: 'Generale' }));
   },
 
   // ---------- matchday & days ----------
@@ -568,9 +572,19 @@ Alpine.data('app', () => ({
     scrollTo({ top: 0 });
     if (t === 'gara') this.loadHistory();
     if (t === 'classifica' && !MOCK) {
-      api.call('getLeaderboard').then((d) => { this.tables = d.tables; }).catch((e) => this.handleError(e));
+      api.call('getLeaderboard').then((d) => { this.tables = d.tables; this.hall = d.hall || []; }).catch((e) => this.handleError(e));
     }
   },
+  /** Last closed season and its general podium (summer card). */
+  get lastSeason() { return this.hall[0] || null; },
+  get lastPodium() {
+    const s = this.lastSeason;
+    if (!s) return [];
+    const t = s.tables.find((x) => x.name === 'Generale') || s.tables[0];
+    return t ? t.podium : [];
+  },
+  medal(i) { return ['🥇', '🥈', '🥉'][i] || ''; },
+  openHall() { this.lbTab = 'Albo'; this.openTab('classifica'); },
   get table() { const t = this.tables.find((x) => x.name === this.lbTab); return t ? t.rows : []; },
   get podium() { const r = this.table; return r.length >= 3 ? [r[1], r[0], r[2]] : []; },
   get rest() { return this.table.length >= 3 ? this.table.slice(3) : this.table; },

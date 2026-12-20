@@ -316,3 +316,20 @@ img { display: block; }
 .gstats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
 .gstats div { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 8px 4px; text-align: center; }
 .gstats b { display: block; font-size: 17px; font-weight: 800; } .gstats span { font-size: 10.5px; color: var(--muted); }
+
+/* ----- albo d'oro & fine stagione ---------------------------------------- */
+.hf { padding: 14px 14px 12px; border-radius: var(--r-lg); margin-bottom: 12px; }
+.hf h3 { font-size: 20px; font-weight: 800; margin-bottom: 8px; }
+.hf-row { padding: 8px 0; border-top: 1px solid var(--line); }
+.hf-t { font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+.hf-pod { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 6px; }
+.hf-p { display: flex; flex-direction: column; align-items: center; text-align: center; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 7px 4px; min-width: 0; }
+.hf-p span { font-size: 18px; line-height: 1; }
+.hf-p b { font-size: 12.5px; margin-top: 3px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hf-p small { font-size: 11px; color: var(--muted); }
+.hf-perf { font-size: 12px; color: var(--gold); font-weight: 600; padding-top: 8px; border-top: 1px solid var(--line); margin-top: 4px; }
+.season-end { padding: 14px; border-radius: var(--r-lg); margin-bottom: 12px; border: 1px solid rgba(255,210,74,.35); }
+.se-h { display: flex; gap: 10px; align-items: center; }
+.se-h > span { font-size: 26px; }
+.se-h b { display: block; font-size: 15px; } .se-h small { font-size: 12px; color: var(--muted); }
+.se-btn { width: 100%; margin-top: 10px; padding: 10px; border-radius: 999px; background: var(--gold); color: #1d1600; font-weight: 700; font-size: 13.5px; }

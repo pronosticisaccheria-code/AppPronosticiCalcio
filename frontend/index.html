@@ -85,6 +85,15 @@
           <div class="avatar" :style="avStyle(me.nickname)" @click="openTab('profilo')"><span x-show="!pic(me.nickname)" x-text="initials(me.nickname)"></span></div>
         </div>
         <div class="banner off" x-show="offline">📡 Sei offline: dati dell'ultimo aggiornamento</div>
+        <div class="season-end glass" x-show="seasonClosed && lastSeason">
+          <div class="se-h"><span>🏁</span><div><b x-text="lastSeason ? `Stagione ${lastSeason.label} finita` : ''"></b><small>Ci vediamo con la nuova stagione: il calendario arriva in estate.</small></div></div>
+          <div class="hf-pod">
+            <template x-for="(p, i) in lastPodium" :key="p.nickname">
+              <div class="hf-p"><span x-text="medal(i)"></span><b x-text="me && p.nickname === me.nickname ? 'Tu' : p.nickname"></b><small x-text="`${p.points} pt`"></small></div>
+            </template>
+          </div>
+          <button class="se-btn" @click="openHall()">Vedi l'Albo d'oro</button>
+        </div>
 
         <div class="md-pill glass">
           <button class="arr" :disabled="md.matchday <= 1" @click="goMatchday(md.matchday - 1)" aria-label="Giornata precedente">‹</button>
@@ -161,8 +170,27 @@
         <div class="lb-h"><h1 class="display">Classifica</h1><span class="chip" x-text="`Giornata ${currentMatchday}`"></span></div>
         <div class="tabs glass">
           <template x-for="t in tables" :key="t.name"><button :class="{ on: lbTab === t.name }" @click="lbTab = t.name" x-text="t.name"></button></template>
+          <button :class="{ on: lbTab === 'Albo' }" @click="lbTab = 'Albo'">Albo d'oro</button>
         </div>
-        <div>
+        <div x-show="lbTab === 'Albo'">
+          <div class="empty" x-show="!hall.length">L'Albo d'oro si riempie a fine stagione: qui resteranno i podi di ogni anno.</div>
+          <template x-for="s in hall" :key="s.season">
+            <div class="hf glass">
+              <h3 class="display" x-text="s.label"></h3>
+              <template x-for="t in s.tables.filter((x) => x.podium.length)" :key="t.name">
+                <div class="hf-row"><span class="hf-t" x-text="t.name"></span>
+                  <div class="hf-pod">
+                    <template x-for="(p, i) in t.podium" :key="p.nickname">
+                      <div class="hf-p"><span x-text="medal(i)"></span><b x-text="me && p.nickname === me.nickname ? 'Tu' : p.nickname"></b><small x-text="`${p.points} pt`"></small></div>
+                    </template>
+                  </div>
+                </div>
+              </template>
+              <div class="hf-perf" x-show="s.perfect" x-text="s.perfect ? `★ Più giornate perfette: ${s.perfect.nicknames.join(', ')} (${s.perfect.count})` : ''"></div>
+            </div>
+          </template>
+        </div>
+        <div x-show="lbTab !== 'Albo'">
           <div class="podium" x-show="podium.length">
             <template x-for="(p, i) in podium" :key="p.nickname">
               <div class="pod" :class="`${['second', 'first', 'third'][i]} ${p.me ? 'me' : ''}`" :style="`--c:${color(p.nickname)}`">
@@ -186,7 +214,7 @@
             </template>
           </div>
         </div>
-        <p class="note">A parità di punti conta chi ha più risultati esatti. ★ Giornata perfetta: <span x-text="bonusText"></span>.</p>
+        <p class="note" x-show="lbTab !== 'Albo'">A parità di punti conta chi ha più risultati esatti. ★ Giornata perfetta: <span x-text="bonusText"></span>.</p>
       </section>
 
       <!-- ----- Gara ----- -->

@@ -62,7 +62,7 @@ const Views = (() => {
     const s = Store.get();
     const nicknames = Object.fromEntries(s.users.map((u) => [u.userId, u.nickname]));
     return {
-      cfg: s.config, phases: s.phases, leaderboard: s.leaderboard,
+      cfg: s.config, phases: s.phases, leaderboard: s.leaderboard, storico: s.storico || [],
       players: s.users.filter((u) => u.active).map((u) => ({ userId: u.userId, nickname: u.nickname, avatar: u.avatar || null, avatarVer: u.avatarVer || null })),
       matches: s.matches, predictions: s.predictions, nicknames, lockMinutes: s.config.lockMinutesBeforeKickoff,
       perfectPoints: s.config.perfectMatchdayPoints,
@@ -157,7 +157,8 @@ const Views = (() => {
       currentMatchday: current,
       lastMatchday: last,
       matchday: buildMatchday(ctx, user, md, Date.now()),
-      leaderboard: Leaderboard.forUser(ctx.leaderboard, user),
+      leaderboard: { ...Leaderboard.forUser(ctx.leaderboard, user), hall: Season.hall(ctx.storico) },
+      seasonClosed: Season.closedSeasons(ctx.storico).has(Number(ctx.cfg.season)), // summer: season over, next not loaded yet
       serverTimeUtc: Api.nowIso(),
     };
   };

@@ -58,7 +58,7 @@ Account di test: **A** admin/proprietario, **B** giocatore, **C** non in whiteli
 - [x] 5.1 PWA (manifest, icone, service worker che mette in cache solo i file statici). Icona B e pallone 1 (`design/icons.html`); SVG generati da `tools/make-icons.js`, PNG 512 resa con Edge e ridotta a 192/180/32. Dopo modifiche al frontend non serve toccare `sw.js` (prende sempre l'ultima versione online); cambiare `VERSION` solo per svuotare la cache.
 - [x] 5.2 Pronostici altrui visibili dopo il kickoff.
 - [x] 5.3 Storico ("la gara"): sezione **Gara** (proposta B, `design/storico.html`), azione `getHistory`. Deciso il 2026-12-20: linee dei punti cumulati per giornata (io evidenziato, tocco = evidenzia un giocatore), classifica nel tempo con i sorpassi, scheda giocatore (punti per giornata, giornate perfette, giornata migliore), filtro Apertura/Clausura/Generale. Prima i mockup: interruttore in Classifica oppure quarta sezione.
-- [ ] 5.4 Badge e statistiche: lista e disegni da far approvare prima di scrivere codice.
+- [x] ~~5.4 Badge e statistiche~~: proposti e scartati (2026-12-20), non servono.
 - [ ] 5.5 Pannello admin — RIMANDATO (2026-12-20): chi gestisce l'account Google modifica direttamente il foglio; idea da riprendere in futuro.
 
 ### Da fare alla ripresa (segnalati dall'utente il 2026-12-20)
@@ -67,9 +67,12 @@ Account di test: **A** admin/proprietario, **B** giocatore, **C** non in whiteli
 - [x] R.3 Cambio giornata lento → precaricare in sottofondo la giornata corrente ±3 (tenute in memoria e sul telefono); al clic la giornata appare subito e si precarica la successiva nella stessa direzione. Valutare un'azione backend che restituisca più giornate in una richiesta.
 
 ### Cambio stagione (da fare prima dell'estate 2027)
-- [ ] `archiveSeason()`: copia completa del foglio in Drive ("… 2026-27 archivio") + scheda `Storico` con le classifiche finali (stagione, fase, pos, giocatore, punti, esatti, segni, giornate perfette).
-- [ ] `newSeason()`: svuota Predictions e Matches (formule intatte), `season` + 1 in Config, sync della nuova stagione; Users, foto e Config restano.
-- [ ] App: sezione "Albo d'oro" letta da `Storico`.
+- [x] **Chiudi stagione** (menu Pronostici del foglio): archivio dei pronostici nella scheda `Archivio <stagione>` (al posto della copia in Drive, che avrebbe chiesto l'accesso a tutto il Drive) + scheda `Storico` con le classifiche finali (solo chi ha giocato).
+- [x] **Nuova stagione**: svuota Predictions e Matches (formule intatte), `season` + 1 in Config, calendario della nuova stagione, setup; Users, foto e Config restano.
+- [x] App: scheda "Albo d'oro" in Classifica + card "Stagione finita" nella pagina della giornata (`seasonClosed`).
+- [x] Provato in locale (test12, stagioni vere 2025/26 e 2026/27, 68 controlli) e su una copia del foglio vero.
+- [ ] 👤 Dopo il caricamento: autorizzare il nuovo permesso (finestre di conferma del menu) eseguendo una funzione dall'editor, poi nuova versione del deployment.
+- [ ] 👤 Fine maggio 2027: Chiudi stagione. Luglio 2027: Nuova stagione.
 
 ## Fase 6 — Consegna (installazione da zero sugli account del gruppo)
 - [x] 6.1 👤 Account Google dedicato del gruppo + GitHub + football-data.org.
@@ -86,6 +89,7 @@ Manutenzione: nuova stagione → `season` in Config + `syncMatches()`; nuovo ami
 
 ## Diario (la voce più recente in cima)
 
+**2026-12-20 (sera)** — Cambio stagione fatto: menu **Pronostici** nel foglio con *Chiudi stagione* e *Nuova stagione* (`season.js`), con controlli che rifiutano senza toccare niente (stagione già chiusa, partite da giocare, calendario non ancora uscito). Provato in locale con le stagioni vere scaricate da football-data e su una copia del foglio vero (classifiche reali nello Storico, nuova stagione caricata). App: Albo d'oro in Classifica e card "Stagione finita" per l'estate. Badge (5.4) scartati: l'app è completa così.
 **2026-12-20 (notte)** — 5.3 fatta: scelta la proposta B. Nuova sezione **Gara** nella barra in basso: gara a barre con replay giornata per giornata, andamento dei punti (★ giornate perfette), classifica nel tempo con i sorpassi, scheda del giocatore, filtro Generale/Apertura/Clausura. Backend: `getHistory` (calcolata dalla copia in cache, stessa regola del foglio; 8 test sui dati veri). Grafici SVG costruiti con le API del DOM (niente innerHTML). Provata con `?mock` a 375 px. Prossimo passo 👤: nuova versione del deployment; poi 5.4 (proposte di badge da approvare).
 **2026-12-20 (sera, 2)** — Fase 6 avviata: account Google e GitHub del gruppo. Foglio copiato dal nuovo account (dati inclusi), script collegato via clasp, proprietà dello script, `setup()`, progetto Cloud e Client ID nuovi, nuovo deployment. Repo nuovo `pronosticisaccheria-code/AppPronosticiCalcio` con tutta la storia; sito `https://pronosticisaccheria-code.github.io/AppPronosticiCalcio/`. Nessun montepremi (Q-06). Prossimi passi: prove della Fase 4 sui nuovi account (6.6), `stopSync()` e accessi tolti sul vecchio (6.7); poi 5.3 storico, 5.5 admin, 5.4 badge (da approvare).
 **2026-12-20 (sera)** — `testB` disattivato, `setup()` ok: non compare in classifica. Spazio pronostici portato a 5.000 righe (`setup()` aggiunge le righe, copia le formule e allarga i riferimenti della Leaderboard; 9 test). Discusso il cambio stagione (voce in Fase 6). Prossimo passo 👤: `setup()`.

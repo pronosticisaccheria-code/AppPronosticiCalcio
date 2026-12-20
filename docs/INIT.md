@@ -57,12 +57,16 @@ Riferimento concreto: `sheet/Pronostici Serie A 2026-2027 - automatico v2.xlsx` 
 | `Matches` | matchId (chiave), season, matchday, kickoffUtc, status, homeTeam, awayTeam, homeCrest, awayCrest, homeGoals, awayGoals, manualOverride, updatedAt · calcolata: phase |
 | `Predictions` | userId, matchId, predHome, predAway, createdAt, updatedAt — max una riga per (userId, matchId) · calcolate: matchday, phase, homeGoals, awayGoals, pointsSign, pointsExact, points |
 | `Leaderboard`, `PointsByMatchday` | Solo formule (classifiche Generale/Apertura/Clausura, punti per giornata). L'app non le usa |
+| `Storico` | season, table, pos, nickname, points, exact, signs, perfect, closedAt — classifiche finali delle stagioni chiuse (solo chi ha giocato); scritta da "Chiudi stagione", letta dall'Albo d'oro |
+| `Archivio <stagione>` | matchday, kickoffUtc, homeTeam, awayTeam, homeGoals, awayGoals, status, nickname, predHome, predAway, points — i pronostici di una stagione chiusa, come valori |
 | `Log` | timestamp, level, source, message — solo le ultime ~500 righe, mai token o chiavi |
 
 - I pronostici sono legati a `userId`, non all'email: le email degli amici si possono aggiungere/cambiare dopo senza toccare lo storico. Login: email del token → riga di `Users` → userId.
 - **matchId provvisori**: i dati importati usano `giornata*100 + n` (es. 1503). Alla prima sync con football-data, `setup`/`syncMatches` deve associare ogni partita locale all'ID API tramite (matchday, homeTeam, awayTeam), con una tabella di corrispondenza dei nomi squadra, e aggiornare i matchId anche in `Predictions`. Poi si usano solo gli ID API.
 
 Script Properties: `FOOTBALL_DATA_TOKEN` (chiave football-data, già impostata), `GOOGLE_CLIENT_ID`, `SESSION_SECRET` (creato da `setup()`; cambiarlo disconnette tutti i dispositivi), `LAST_SYNC` (scritto dalla sync).
+**Cambio stagione** (menu **Pronostici** del foglio, `season.js`): *Chiudi stagione* (fine maggio: sync finale, tutte le partite finite — altrimenti chiede di scrivere CHIUDI —, scrive `Archivio <stagione>` e poi `Storico`, ferma il trigger); *Nuova stagione* (solo dopo la chiusura, quando football-data ha il calendario: svuota i dati di Matches e Predictions lasciando le formule, `season` + 1, carica il calendario, `setup()`; conferma scrivendo NUOVA). Entrambi rifiutano senza toccare il foglio se un controllo fallisce.
+
 Stati partita dell'API: SCHEDULED, TIMED, IN_PLAY, PAUSED, FINISHED, POSTPONED, SUSPENDED, CANCELLED, AWARDED. Gol da `score.fullTime`. Se `manualOverride` = TRUE la sync non tocca i gol.
 
 ## 4. API (frontend ↔ Apps Script)
@@ -73,14 +77,14 @@ Stati partita dell'API: SCHEDULED, TIMED, IN_PLAY, PAUSED, FINISHED, POSTPONED, 
 | Azione | Payload | Restituisce |
 |---|---|---|
 | `ping` (senza token) | — | versione API, ora del server |
-| `bootstrap` | matchday? | me, config, phases, players (giocatori attivi, con `avatar` link o `avatarVer`), currentMatchday, lastMatchday, giornata con partite e miei pronostici, classifiche, serverTimeUtc |
+| `bootstrap` | matchday? | me, config, phases, players (giocatori attivi, con `avatar` link o `avatarVer`), currentMatchday, lastMatchday, giornata con partite e miei pronostici, classifiche (+ `hall`, Albo d'oro), `seasonClosed` (stagione chiusa, nuova non ancora caricata), serverTimeUtc |
 | `getMatchday` | matchday | partite con `locked` (calcolato dal server), mio pronostico, miei punti, pronostici altrui **solo se locked**, `perfect` (punti della giornata perfetta oppure null) |
 | `getMatchdays` | from, to (al massimo 7 giornate) | `{ matchdays: [giornata, …], serverTimeUtc }`, stesso formato di `getMatchday` (precaricamento) |
 | `getHistory` | — | `{ lastMatchday, phases, players: [{ userId, nickname, points[], exact[], perfect[] }] }`: punti per giornata di ogni giocatore attivo fino all'ultima giornata con risultati (giornata perfetta inclusa), per la sezione Gara |
 | `savePrediction` | matchId, predHome, predAway | pronostico salvato (inte| `saveAvatar` | image (data URL jpeg/png/webp ≤ 40.000 caratteri; vuoto = togli) | foto profilo salvata in `Users.avatarUrl` (solo la propria) |
 | `getAvatars` | — | `{ userId: dataUrl }` delle foto caricate dall'app (chiamata solo quando cambia un `avatarVer`) |
 ri 0–20, partita non bloccata) |
-| `getLeaderboard` | — | tabelle Generale, Apertura, Clausura lette dalla scheda `Leaderboard` (pos, nickname, punti, esatti, segni, bonus, `me`) |
+| `getLeaderboard` | — | tabelle Generale, Apertura, Clausura lette dalla scheda `Leaderboard` (pos, nickname, punti, esatti, segni, bonus, `me`) + `hall`: stagioni chiuse dallo `Storico`, la più recente prima: `{ season, label, tables: [{ name, podium: [{ pos, nickname, points }] }], perfect: { count, nicknames } \| null }` |
 | `adminSync` (admin) | — | resoconto della sincronizzazione |
 | `adminUpsertUser` (admin, fase 5) | email, nickname, role, active | utente |
 

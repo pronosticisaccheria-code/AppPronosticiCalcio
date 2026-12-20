@@ -35,7 +35,11 @@ const Leaderboard = (() => {
     tables: tables.map((t) => ({ name: t.name, rows: t.rows.map((r) => ({ ...r, me: r.nickname === user.nickname })) })),
   });
 
-  const read = (user) => forUser(Store.get().leaderboard, user);
+  /** getLeaderboard: the tables plus the hall of fame of the closed seasons. */
+  const read = (user) => {
+    const s = Store.get();
+    return { ...forUser(s.leaderboard, user), hall: Season.hall(s.storico || []) };
+  };
 
   return { parse, forUser, read };
 })();

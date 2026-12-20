@@ -82,6 +82,7 @@ const Store = (() => {
       predictions: predictions.list,
       nextFreeRow: predictions.nextFreeRow,
       leaderboard: Leaderboard.parse(Sheets.sheet('Leaderboard').getDataRange().getValues(), null).tables,
+      storico: Season.readStorico().map((r) => r.slice(0, 8)), // closed seasons (Albo d'oro)
     };
     if (generation() === startGeneration) write(snapshot);
     return snapshot;
