@@ -5,6 +5,9 @@
  *   (matchId..updatedAt); the formula column `phase` and Predictions formulas are never touched.
  * - Goals are written only when the match is over (FINISHED/AWARDED) and never when manualOverride is TRUE.
  *   For any other status the goals are cleared, so a CANCELLED match scores 0 for everybody.
+ * - A match already FINISHED/AWARDED with goals never goes back to a not-over status (SCHEDULED, TIMED,
+ *   IN_PLAY, PAUSED): the API sometimes returns stale data for a few minutes (seen 2026-12-20), and that
+ *   would erase results. Status and goals are kept and the case is reported in the Log.
  * - First run: provisional matchIds (matchday*100+n) are matched by (matchday, home, away) and replaced by
  *   the API ids, in Matches and in Predictions.matchId.
  * - On API errors nothing is written except a Log row.
@@ -17,6 +20,7 @@ const Sync = (() => {
     'homeCrest', 'awayCrest', 'homeGoals', 'awayGoals', 'manualOverride', 'updatedAt'];
   const FINAL_STATUSES = ['FINISHED', 'AWARDED', 'CANCELLED', 'POSTPONED'];
   const SCORED_STATUSES = ['FINISHED', 'AWARDED'];
+  const NOT_OVER_STATUSES = ['SCHEDULED', 'TIMED', 'IN_PLAY', 'PAUSED'];
   const LIVE_WINDOW_HOURS = 24; // keep polling a started match until it is final, at most this long
   const NIGHTLY_HOUR = 4; // Europe/Rome: one full refresh per day after this hour
 
@@ -58,6 +62,7 @@ const Sync = (() => {
     const remap = {};
     const changes = [];
     const missing = [];
+    const held = [];
     const out = rows.map((row) => row.slice(0, DATA_COLUMNS.length));
 
     out.forEach((row, i) => {
@@ -89,6 +94,14 @@ const Sync = (() => {
       }
 
       const label = `${target.matchday} ${row[C.homeTeam]}-${row[C.awayTeam]}`;
+      const hadResult = SCORED_STATUSES.includes(row[C.status])
+        && norm(row[C.homeGoals]) !== '' && norm(row[C.awayGoals]) !== '';
+      if (hadResult && NOT_OVER_STATUSES.includes(api.status)) {
+        held.push(`${label} (${row[C.status]} ${norm(row[C.homeGoals])}-${norm(row[C.awayGoals])}, API: ${api.status})`);
+        delete target.status;
+        delete target.homeGoals;
+        delete target.awayGoals;
+      }
       const diffs = [];
       Object.keys(target).forEach((field) => {
         const before = norm(row[C[field]]);
@@ -116,7 +129,7 @@ const Sync = (() => {
       appended += 1;
     });
 
-    return { rows: out, remap, changes, appended, missing };
+    return { rows: out, remap, changes, appended, missing, held };
   };
 
   /**
@@ -148,6 +161,7 @@ const Sync = (() => {
     const remapCount = Object.keys(result.remap).length;
     if (remapCount) lines.push(`matchId provvisori sostituiti con gli ID API: ${remapCount} (pronostici collegati: ${result.predictionsRemapped}).`);
     if (result.appended) lines.push(`Partite nuove aggiunte: ${result.appended}.`);
+    if (result.held && result.held.length) lines.push(`ATTENZIONE: l'API riporta indietro ${result.held.length} partite gia finite (dati vecchi?), risultato lasciato com'era: ${result.held.slice(0, 10).join('; ')}`);
     if (result.missing.length) lines.push(`ATTENZIONE: ${result.missing.length} righe del foglio non trovate nell'API (lasciate intatte): ${result.missing.slice(0, 10).join('; ')}`);
     const notable = result.changes.filter((c) => c.diffs.some((d) => ['homeGoals', 'awayGoals', 'status', 'nuova'].includes(d.field)));
     notable.slice(0, 40).forEach((c) => {
@@ -199,8 +213,10 @@ const Sync = (() => {
       result.predictionsRemapped = predRemap.count;
 
       const report = summarize(result, api.matches.length, dryRun);
+      const warn = result.missing.length || result.held.length;
       if (dryRun || (!result.changes.length && !predRemap.count)) {
         if (!dryRun) PropertiesService.getScriptProperties().setProperty('LAST_SYNC', nowIso);
+        if (!dryRun && result.held.length) Sheets.log('WARN', source, report);
         return report;
       }
 
@@ -218,7 +234,7 @@ const Sync = (() => {
       Store.invalidate(); // results changed: points and leaderboards must be re-read
 
       PropertiesService.getScriptProperties().setProperty('LAST_SYNC', nowIso);
-      Sheets.log(result.missing.length ? 'WARN' : 'INFO', source, report);
+      Sheets.log(warn ? 'WARN' : 'INFO', source, report);
       return report;
     } finally {
       lock.releaseLock();

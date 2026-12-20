@@ -67,7 +67,7 @@ Riferimento concreto: `sheet/Pronostici Serie A 2026-2027 - automatico v2.xlsx` 
 Script Properties: `FOOTBALL_DATA_TOKEN` (chiave football-data, già impostata), `GOOGLE_CLIENT_ID`, `SESSION_SECRET` (creato da `setup()`; cambiarlo disconnette tutti i dispositivi), `LAST_SYNC` (scritto dalla sync).
 **Cambio stagione** (menu **Pronostici** del foglio, `season.js`): *Chiudi stagione* (fine maggio: sync finale, tutte le partite finite — altrimenti chiede di scrivere CHIUDI —, scrive `Archivio <stagione>` e poi `Storico`, ferma il trigger); *Nuova stagione* (solo dopo la chiusura, quando football-data ha il calendario: svuota i dati di Matches e Predictions lasciando le formule, `season` + 1, carica il calendario, `setup()`; conferma scrivendo NUOVA). Entrambi rifiutano senza toccare il foglio se un controllo fallisce.
 
-Stati partita dell'API: SCHEDULED, TIMED, IN_PLAY, PAUSED, FINISHED, POSTPONED, SUSPENDED, CANCELLED, AWARDED. Gol da `score.fullTime`. Se `manualOverride` = TRUE la sync non tocca i gol.
+Stati partita dell'API: SCHEDULED, TIMED, IN_PLAY, PAUSED, FINISHED, POSTPONED, SUSPENDED, CANCELLED, AWARDED. Gol da `score.fullTime`. Se `manualOverride` = TRUE la sync non tocca i gol. Una partita gia FINISHED/AWARDED con i gol non torna mai a SCHEDULED/TIMED/IN_PLAY/PAUSED: l'API a volte restituisce per qualche minuto dati vecchi (visto il 2026-12-20); la sync lascia il risultato e scrive un WARN nel Log.
 
 ## 4. API (frontend ↔ Apps Script)
 - Un solo endpoint `/exec`. Sempre **POST** con `Content-Type: text/plain;charset=utf-8` e corpo JSON (niente preflight CORS, niente header personalizzati). `doGet` = solo controllo di stato.
