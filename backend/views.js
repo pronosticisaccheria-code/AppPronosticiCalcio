@@ -3,18 +3,33 @@
  * only for locked matches (THINKING D-11).
  */
 const Views = (() => {
-  const CONFIG_KEYS = ['appTitle', 'season', 'pointsSign', 'pointsExact', 'bonusSignsThreshold', 'bonusPoints', 'lockMinutesBeforeKickoff'];
+  const CONFIG_KEYS = ['appTitle', 'season', 'pointsSign', 'pointsExact', 'perfectMatchdayPoints', 'lockMinutesBeforeKickoff'];
 
   const toIso = (ms) => (ms === null ? null : new Date(ms).toISOString().replace(/\.\d{3}Z$/, 'Z'));
 
+  /**
+   * Pure: same rule as the sheet formulas (Scoring): every match not CANCELLED has a result and the
+   * user's sign is right (points > 0, since an exact result is also a right sign).
+   */
+  const isPerfect = (list, predictions, userId, perfectPoints) => {
+    if (perfectPoints === '' || perfectPoints === null || perfectPoints === undefined) return false;
+    const valid = list.filter((m) => m.status !== 'CANCELLED');
+    return valid.length > 0 && valid.every((m) => {
+      if (m.homeGoals === null || m.awayGoals === null) return false;
+      const p = predictions.find((x) => x.matchId === m.matchId && x.userId === userId);
+      return Boolean(p) && Number(p.points) > 0;
+    });
+  };
+
   /** Pure: builds one matchday for `user` from already loaded data. */
-  const buildMatchday = ({ matches, predictions, nicknames, lockMinutes }, user, matchday, nowMs) => {
+  const buildMatchday = ({ matches, predictions, nicknames, lockMinutes, perfectPoints }, user, matchday, nowMs) => {
     const list = matches
       .filter((m) => m.matchday === matchday)
       .sort((a, b) => (a.kickoffUtc < b.kickoffUtc ? -1 : a.kickoffUtc > b.kickoffUtc ? 1 : a.matchId - b.matchId));
     return {
       matchday,
       phase: list.length ? list[0].phase : '',
+      perfect: isPerfect(list, predictions, user.userId, perfectPoints) ? Number(perfectPoints) : null,
       matches: list.map((m) => {
         const locked = Matches.isLocked(m, nowMs, lockMinutes);
         const played = m.homeGoals !== null && m.awayGoals !== null;
@@ -50,6 +65,7 @@ const Views = (() => {
       cfg: s.config, phases: s.phases, leaderboard: s.leaderboard,
       players: s.users.filter((u) => u.active).map((u) => ({ userId: u.userId, nickname: u.nickname, avatar: u.avatar || null, avatarVer: u.avatarVer || null })),
       matches: s.matches, predictions: s.predictions, nicknames, lockMinutes: s.config.lockMinutesBeforeKickoff,
+      perfectPoints: s.config.perfectMatchdayPoints,
     };
   };
 
@@ -99,5 +115,5 @@ const Views = (() => {
     };
   };
 
-  return { buildMatchday, matchday, bootstrap, matchdays };
+  return { buildMatchday, isPerfect, matchday, bootstrap, matchdays };
 })();

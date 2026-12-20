@@ -1,6 +1,6 @@
 /**
  * Functions to run from the Apps Script editor (and the trigger handler).
- *   setup()        idempotent: checks sheets, adds missing Config keys, installs the sync trigger (one only)
+ *   setup()        idempotent: checks sheets, adds missing Config keys, (re)writes the point formulas, installs the sync trigger
  *   syncPreview()  simulation: logs what a sync would change, writes nothing
  *   syncNow()      real sync now
  *   stopSync()     removes the sync trigger
@@ -23,8 +23,7 @@ const Setup = (() => {
     ['pointsSign', 1, 'Punti per il segno 1X2 giusto'],
     ['pointsExact', 2, 'Punti in piu per il risultato esatto'],
     ['pointsMissing', 0, 'Punti per un pronostico non inserito'],
-    ['bonusSignsThreshold', '', 'Segni giusti nella fase per il bonus (vuoto = bonus disattivato)'],
-    ['bonusPoints', '', 'Punti del bonus segni di fase (vuoto = disattivato)'],
+    ['perfectMatchdayPoints', 30, 'Punti fissi per una giornata con tutti i segni giusti, esatti esclusi (vuoto = regola disattivata)'],
     ['lockMinutesBeforeKickoff', 0, 'Minuti prima del calcio di inizio in cui si chiude il pronostico'],
     ['syncEveryMinutes', 15, 'Frequenza del controllo automatico: 5, 10, 15 o 30 (rieseguire setup dopo la modifica)'],
     ['appTitle', 'Pronostici Serie A', 'Titolo mostrato nell\'app'],
@@ -95,6 +94,9 @@ const Setup = (() => {
     out.push(toAdd.length ? `Config: aggiunte ${toAdd.map(([k]) => k).join(', ')}` : 'Config: tutte le chiavi presenti');
 
     out.push(fixPointFormulas());
+    out.push(Scoring.install());
+    const old = ['bonusSignsThreshold', 'bonusPoints'].filter((k) => k in cfg);
+    if (old.length) out.push(`Config: ${old.join(', ')} non sono piu usate (bonus di fase tolto), si possono cancellare`);
     out.push(Auth.ensureSecret() ? 'SESSION_SECRET creato (login ricordato sui dispositivi)' : 'SESSION_SECRET presente');
 
     const wanted = Number((toAdd.find(([k]) => k === 'syncEveryMinutes') || [])[1] || cfg.syncEveryMinutes);

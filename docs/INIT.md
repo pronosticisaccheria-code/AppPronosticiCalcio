@@ -51,7 +51,7 @@ Riferimento concreto: `sheet/Pronostici Serie A 2026-2027 - automatico v2.xlsx` 
 
 | Scheda | Colonne |
 |---|---|
-| `Config` | key, value, description — chiavi: season (2026 = 2026/27), competition (SA), pointsSign (1), pointsExact (2), pointsMissing (0), bonusSignsThreshold (vuoto = disattivato), bonusPoints, lockMinutesBeforeKickoff (0), syncEveryMinutes, appTitle |
+| `Config` | key, value, description — chiavi: season (2026 = 2026/27), competition (SA), pointsSign (1), pointsExact (2), pointsMissing (0), perfectMatchdayPoints (30, vuoto = disattivato), lockMinutesBeforeKickoff (0), syncEveryMinutes, appTitle |
 | `Phases` | phase, fromMatchday, toMatchday — Apertura 1–19, Clausura 20–38 |
 | `Users` | userId (chiave stabile, es. `mario`), nickname, email (minuscolo, usata per il login), role (player/admin), active (TRUE/FALSE), avatarUrl, createdAt, lastLoginAt |
 | `Matches` | matchId (chiave), season, matchday, kickoffUtc, status, homeTeam, awayTeam, homeCrest, awayCrest, homeGoals, awayGoals, manualOverride, updatedAt · calcolata: phase |
@@ -74,7 +74,7 @@ Stati partita dell'API: SCHEDULED, TIMED, IN_PLAY, PAUSED, FINISHED, POSTPONED, 
 |---|---|---|
 | `ping` (senza token) | — | versione API, ora del server |
 | `bootstrap` | matchday? | me, config, phases, players (giocatori attivi, con `avatar` link o `avatarVer`), currentMatchday, lastMatchday, giornata con partite e miei pronostici, classifiche, serverTimeUtc |
-| `getMatchday` | matchday | partite con `locked` (calcolato dal server), mio pronostico, miei punti, pronostici altrui **solo se locked** |
+| `getMatchday` | matchday | partite con `locked` (calcolato dal server), mio pronostico, miei punti, pronostici altrui **solo se locked**, `perfect` (punti della giornata perfetta oppure null) |
 | `getMatchdays` | from, to (al massimo 7 giornate) | `{ matchdays: [giornata, …], serverTimeUtc }`, stesso formato di `getMatchday` (precaricamento) |
 | `savePrediction` | matchId, predHome, predAway | pronostico salvato (inte| `saveAvatar` | image (data URL jpeg/png/webp ≤ 40.000 caratteri; vuoto = togli) | foto profilo salvata in `Users.avatarUrl` (solo la propria) |
 | `getAvatars` | — | `{ userId: dataUrl }` delle foto caricate dall'app (chiamata solo quando cambia un `avatarVer`) |
@@ -108,7 +108,7 @@ Le modifiche all'API si scrivono prima qui, poi nel backend, poi nel frontend.
 - Il pronostico si chiude **all'inizio della singola partita**.
 - Due classifiche separate per **fase**: Apertura (giornate 1–19) e Clausura (20–38), più una Generale. Si possono aggiungere giocatori a stagione in corso: per le giornate precedenti hanno semplicemente 0.
 - Spareggi (confermati): 1) punti, 2) numero di risultati esatti della stessa fase, 3) ordine di `Users`.
-- **Bonus segni di fase (CONFERMATO)**: chi in una fase (Apertura o Clausura) raggiunge almeno `bonusSignsThreshold` segni giusti riceve `bonusPoints` punti, **una volta per fase**, assegnati **appena raggiunge la soglia**. I risultati esatti contano come segni giusti. Il bonus conta sia nella classifica di fase sia nella Generale. Soglia unica per entrambe le fasi, configurabile in `Config`; se la soglia o i punti sono vuoti il bonus è disattivato. Valori attuali in Config: soglia 70, 20 punti (THINKING Q-14).
+- **Giornata perfetta (CONFERMATO, sostituisce il vecchio bonus segni di fase)**: chi indovina **tutti** i segni di una giornata prende `perfectMatchdayPoints` punti fissi (30) **al posto** della somma della giornata: i risultati esatti non si aggiungono (10 segni con 4 esatti = 30). Contano tutte le partite della giornata tranne le annullate; le rinviate restano nella loro giornata, che resta in sospeso (punti normali) fino al recupero. Pronostico mancante = segno sbagliato. Nessuna soglia parziale. Vuoto in Config = regola disattivata. Formule scritte da `setup()` (`backend/scoring.js`, THINKING D-22); in classifica la colonna Bonus = numero di giornate perfette.
 - Partite rinviate/annullate/a tavolino: vedi THINKING Q-09.
 
 Casi di test:

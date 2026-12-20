@@ -266,33 +266,49 @@ Alpine.data('app', () => ({
   },
 
   // ---------- matchday & days ----------
-  get mdRange() {
+  /** Days of the matchday split in the normal week and far away days (rescheduled matches, "recuperi"). */
+  get dayGroups() {
     const ms = (this.md && this.md.matches) || [];
-    if (!ms.length) return '';
-    const keys = ms.map((m) => dayKey(m.kickoffUtc)).sort();
-    const [a, b] = [keyToDate(keys[0]), keyToDate(keys[keys.length - 1])];
+    const keys = [...new Set(ms.map((m) => dayKey(m.kickoffUtc)))].sort();
+    if (!keys.length) return { main: [], extra: [] };
+    const all = ms.map((m) => dayKey(m.kickoffUtc)).sort();
+    const median = keyToDate(all[Math.floor(all.length / 2)]).getTime();
+    const near = (k) => Math.abs(keyToDate(k).getTime() - median) <= 6 * DAY_MS;
+    return { main: keys.filter(near), extra: keys.filter((k) => !near(k)) };
+  },
+  get mdRange() {
+    const { main, extra } = this.dayGroups;
+    if (!main.length) return '';
+    const [a, b] = [keyToDate(main[0]), keyToDate(main[main.length - 1])];
     const month = (d) => MONTHS[d.getUTCMonth()];
-    if (keys[0] === keys[keys.length - 1]) return `${a.getUTCDate()} ${month(a)}`;
-    return month(a) === month(b) ? `${a.getUTCDate()}–${b.getUTCDate()} ${month(b)}` : `${a.getUTCDate()} ${month(a)} – ${b.getUTCDate()} ${month(b)}`;
+    let s;
+    if (main[0] === main[main.length - 1]) s = `${a.getUTCDate()} ${month(a)}`;
+    else s = month(a) === month(b) ? `${a.getUTCDate()}–${b.getUTCDate()} ${month(b)}` : `${a.getUTCDate()} ${month(a)} – ${b.getUTCDate()} ${month(b)}`;
+    if (!extra.length) return s;
+    return `${s} · recuperi ${extra.map((k) => { const d = keyToDate(k); return `${d.getUTCDate()} ${month(d).slice(0, 3)}`; }).join(', ')}`;
   },
   get days() {
     const ms = (this.md && this.md.matches) || [];
-    if (!ms.length) return [];
-    const keys = [...new Set(ms.map((m) => dayKey(m.kickoffUtc)))].sort();
-    const first = keyToDate(keys[0]);
-    const monday = new Date(first.getTime() - ((first.getUTCDay() + 6) % 7) * DAY_MS);
-    const last = keyToDate(keys[keys.length - 1]);
-    const end = new Date(Math.max(monday.getTime() + 6 * DAY_MS, last.getTime()));
-    const out = [];
-    for (let d = monday; d <= end; d = new Date(d.getTime() + DAY_MS)) {
+    const { main, extra } = this.dayGroups;
+    if (!main.length) return [];
+    const day = (d, isExtra) => {
       const key = dateToKey(d);
       const dayMs = ms.filter((m) => dayKey(m.kickoffUtc) === key);
       const scored = dayMs.filter((m) => m.myPrediction && m.myPrediction.points !== null && m.homeGoals !== null);
-      out.push({
-        key, dn: WEEKDAYS[d.getUTCDay()], dd: d.getUTCDate(), has: dayMs.length > 0,
+      return {
+        key, dn: WEEKDAYS[d.getUTCDay()], dd: d.getUTCDate(), has: dayMs.length > 0, extra: isExtra,
+        mo: MONTHS[d.getUTCMonth()].slice(0, 3),
         pts: scored.length ? scored.reduce((s, m) => s + m.myPrediction.points, 0) : null,
-      });
-    }
+      };
+    };
+    const first = keyToDate(main[0]);
+    const monday = new Date(first.getTime() - ((first.getUTCDay() + 6) % 7) * DAY_MS);
+    const last = keyToDate(main[main.length - 1]);
+    const end = new Date(Math.max(monday.getTime() + 6 * DAY_MS, last.getTime()));
+    const out = [];
+    for (let d = monday; d <= end; d = new Date(d.getTime() + DAY_MS)) out.push(day(d, false));
+    // A rescheduled match keeps its matchday: its day is added at the edge of the week, not as weeks of empty days.
+    extra.forEach((k) => { const e = day(keyToDate(k), true); if (k < out[0].key) out.unshift(e); else out.push(e); });
     return out;
   },
   pickDay() {
@@ -310,13 +326,15 @@ Alpine.data('app', () => ({
   get dayTitle() {
     if (!this.selectedDay) return '';
     const d = keyToDate(this.selectedDay);
+    if (this.dayGroups.extra.includes(this.selectedDay)) return `${WEEKDAYS_LONG[d.getUTCDay()]} ${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}`;
     return `${WEEKDAYS_LONG[d.getUTCDay()]} ${d.getUTCDate()}`;
   },
   get daySubtitle() {
     const ms = this.dayMatches;
     const todo = ms.filter((m) => this.state(m) === 'open').length;
     const n = `${ms.length} ${ms.length === 1 ? 'partita' : 'partite'}`;
-    return todo ? `${n} · ${todo} da pronosticare` : n;
+    const rec = this.dayGroups.extra.includes(this.selectedDay) ? 'Recupero · ' : '';
+    return rec + (todo ? `${n} · ${todo} da pronosticare` : n);
   },
 
   // ---------- match helpers ----------
@@ -525,9 +543,10 @@ Alpine.data('app', () => ({
   get rest() { return this.table.length >= 3 ? this.table.slice(3) : this.table; },
   get myRow() { const t = this.tables.find((x) => x.name === 'Generale'); return t ? t.rows.find((r) => r.me) : null; },
   get bonusText() {
-    const t = this.config.bonusSignsThreshold; const p = this.config.bonusPoints;
-    return t && p ? `+${p} punti a chi indovina almeno ${t} segni in una fase` : 'nessun bonus attivo';
+    const p = this.config.perfectMatchdayPoints;
+    return p ? `tutti i segni giusti in una giornata valgono ${p} punti fissi (gli esatti non si sommano)` : 'nessun bonus attivo';
   },
+  perfectLabel(n) { return n === 1 ? '★ 1 perfetta' : `★ ${n} perfette`; },
 
   // ---------- ui helpers ----------
   color(id) { return COLORS[hash(id) % COLORS.length]; },

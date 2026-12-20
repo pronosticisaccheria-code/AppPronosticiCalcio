@@ -101,14 +101,17 @@
           <div>
             <div class="week" :style="`grid-template-columns: repeat(${days.length}, 1fr)`">
               <template x-for="d in days" :key="d.key">
-                <button class="day" :class="{ glass: d.has, off: !d.has, on: d.key === selectedDay }" @click="selectedDay = d.key">
+                <button class="day" :class="{ glass: d.has, off: !d.has, on: d.key === selectedDay, extra: d.extra }" @click="selectedDay = d.key" :title="d.extra ? 'Recupero' : null">
                   <div class="dn" x-text="d.dn"></div><div class="dd" x-text="d.dd"></div>
+                  <div class="mo" x-show="d.extra" x-text="d.mo"></div>
                   <div class="pt" x-show="d.has && d.pts !== null" x-text="`+${d.pts}`"></div>
                   <div class="dot" x-show="d.has && d.pts === null"></div>
                   <div class="pt" x-show="!d.has"></div>
                 </button>
               </template>
             </div>
+
+            <div class="perfect" x-show="md.perfect">★ Giornata perfetta: <b x-text="`${md.perfect} punti`"></b> <span>tutti i segni giusti</span></div>
 
             <div class="sec"><h2 class="display" x-text="dayTitle"></h2><span x-text="daySubtitle"></span></div>
             <div class="empty" x-show="!dayMatches.length">Nessuna partita in questo giorno</div>
@@ -166,6 +169,7 @@
                 <div class="crown" x-show="i === 1">👑</div>
                 <div class="avatar" :style="avStyle(p.nickname)"><span x-show="!pic(p.nickname)" x-text="initials(p.nickname)"></span></div>
                 <div class="nm" x-text="p.me ? 'Tu' : p.nickname"></div><div class="ps" x-text="`${p.points} pt`"></div>
+                <span class="bonus pod-bonus" x-show="p.bonus" x-text="perfectLabel(p.bonus)"></span>
                 <div class="base display" x-text="p.pos"></div>
               </div>
             </template>
@@ -175,14 +179,14 @@
               <div class="lr glass" :class="{ me: r.me }">
                 <span class="pos" x-text="r.pos"></span>
                 <div class="avatar" :style="avStyle(r.nickname)"><span x-show="!pic(r.nickname)" x-text="initials(r.nickname)"></span></div>
-                <div class="n"><span x-text="r.me ? 'Tu' : r.nickname"></span><span class="bonus" x-show="r.bonus" x-text="`+${r.bonus} bonus`"></span>
+                <div class="n"><span x-text="r.me ? 'Tu' : r.nickname"></span><span class="bonus" x-show="r.bonus" x-text="perfectLabel(r.bonus)"></span>
                   <small x-text="`${r.exact} esatti · ${r.signs} segni`"></small></div>
                 <div class="pt display" x-text="r.points"></div>
               </div>
             </template>
           </div>
         </div>
-        <p class="note">A parità di punti conta chi ha più risultati esatti. Bonus: <span x-text="bonusText"></span>.</p>
+        <p class="note">A parità di punti conta chi ha più risultati esatti. ★ Giornata perfetta: <span x-text="bonusText"></span>.</p>
       </section>
 
       <!-- ----- Profilo ----- -->
@@ -206,7 +210,7 @@
         <div class="rules glass">
           <div><b x-text="`+${config.pointsSign}`"></b> segno giusto (1, X, 2)</div>
           <div><b x-text="`+${Number(config.pointsSign) + Number(config.pointsExact)}`"></b> risultato esatto</div>
-          <div><b>Bonus</b> <span x-text="bonusText"></span></div>
+          <div><b>★</b> <span x-text="bonusText"></span></div>
           <div class="muted" style="font-size:12px;margin-top:6px">Il pronostico si chiude all'inizio di ogni partita.</div>
         </div>
         <button class="btn ghost block" @click="logout()">Esci da questo dispositivo</button>
