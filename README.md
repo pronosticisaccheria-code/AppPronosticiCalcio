@@ -1,4 +1,4 @@
-# AppScommesseCalcio
+# AppPronosticiCalcio
 
 Web app gratuita per i pronostici sulla Serie A di un gruppo di amici.
 

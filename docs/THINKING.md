@@ -36,7 +36,7 @@ Le decisioni non si cancellano: se una cambia, se ne aggiunge una nuova con "Sos
 | Q-03 | Vecchio foglio | 0.1 | RISPOSTA: `sheet/Pronostici Serie A 2026-2027.xlsx` |
 | Q-04 | Quando si blocca il pronostico? | 2.4 | RISPOSTA: all'inizio della singola partita; non inserito = 0 |
 | Q-05 | Importare lo storico? | 6 | RISPOSTA: sì, già migrato nel foglio automatico |
-| Q-06 | Ci sono soldi o premi da tracciare? | 5 | APERTA |
+| Q-06 | Ci sono soldi o premi da tracciare? | 5 | RISPOSTA (2026-12-20): no, nessun montepremi, solo gloria |
 | Q-07 | Classifiche | 3.3 | RISPOSTA: Apertura, Clausura e Generale (eventuali classifiche di giornata: da chiedere) |
 | Q-10 | Un giocatore compariva con due nomi diversi nel vecchio foglio (colonne vs totali): stessa persona? | Users | RISPOSTA: stessa persona, migrato con il nome delle colonne (nickname modificabile in Users) |
 | Q-11 | Spareggio in classifica: punti, poi numero di esatti? | 3.3 | RISPOSTA: sì, punti → esatti → ordine di Users |
