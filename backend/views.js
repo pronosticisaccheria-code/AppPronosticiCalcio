@@ -36,7 +36,7 @@ const Views = (() => {
           myPrediction: mine ? view(mine) : null,
           others: locked
             ? ofMatch.filter((p) => p.userId !== user.userId)
-              .map((p) => ({ nickname: nicknames[p.userId] || p.userId, ...view(p) }))
+              .map((p) => ({ userId: p.userId, nickname: nicknames[p.userId] || p.userId, ...view(p) }))
             : null,
         };
       }),
@@ -48,6 +48,7 @@ const Views = (() => {
     const nicknames = Object.fromEntries(s.users.map((u) => [u.userId, u.nickname]));
     return {
       cfg: s.config, phases: s.phases, leaderboard: s.leaderboard,
+      players: s.users.filter((u) => u.active).map((u) => ({ userId: u.userId, nickname: u.nickname })),
       matches: s.matches, predictions: s.predictions, nicknames, lockMinutes: s.config.lockMinutesBeforeKickoff,
     };
   };
@@ -74,6 +75,7 @@ const Views = (() => {
       me: { userId: user.userId, nickname: user.nickname, role: user.role },
       config: Object.fromEntries(CONFIG_KEYS.map((k) => [k, ctx.cfg[k] === undefined ? '' : ctx.cfg[k]])),
       phases: ctx.phases,
+      players: ctx.players,
       currentMatchday: current,
       lastMatchday: last,
       matchday: buildMatchday(ctx, user, md, Date.now()),

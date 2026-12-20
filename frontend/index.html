@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#040705">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>Pronostici Serie A</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/app.css">
+  <script src="config.js"></script>
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <script type="module" src="js/app.js"></script>
+</head>
+<body>
+<div class="app" x-data="app" x-cloak>
+  <!-- stylised pitch, always in the background -->
+  <div class="pitch" :class="{ bright: view !== 'main' }" aria-hidden="true">
+    <svg viewBox="0 0 680 1050" fill="none" stroke="#fff" stroke-width="5">
+      <rect x="20" y="20" width="640" height="1010" rx="6"/><line x1="20" y1="525" x2="660" y2="525"/>
+      <circle cx="340" cy="525" r="92"/><circle cx="340" cy="525" r="6" fill="#fff"/>
+      <rect x="138" y="20" width="404" height="165"/><rect x="248" y="20" width="184" height="55"/><path d="M262 185a92 92 0 00156 0"/><circle cx="340" cy="130" r="5" fill="#fff"/>
+      <rect x="138" y="865" width="404" height="165"/><rect x="248" y="975" width="184" height="55"/><path d="M262 865a92 92 0 01156 0"/><circle cx="340" cy="920" r="5" fill="#fff"/>
+      <path d="M20 40a20 20 0 0020-20M640 20a20 20 0 0020 20M20 1010a20 20 0 0120 20M640 1030a20 20 0 0120-20"/>
+    </svg>
+  </div>
+
+  <!-- ===== loading ===== -->
+  <template x-if="view === 'loading'">
+    <div class="center-page"><div class="loading-logo"><div class="login-ball glass"><svg viewBox="0 0 64 64" width="48" height="48" aria-hidden="true"><circle cx="32" cy="32" r="29" fill="#fff"/><path fill="#0b120d" d="M32 19l9 6.5-3.4 10.6H26.4L23 25.5zM12.5 22.5l6.7 1.6 3.4 10.4-5 6.7-6.9-.8A22 22 0 0112.5 22.5zM51.5 22.5a22 22 0 011.8 17.9l-6.9.8-5-6.7 3.4-10.4zM24 45.5h16l2.6 7.3a22 22 0 01-21.2 0zM27 9.4l5 3.9 5-3.9a22 22 0 018.6 3.6l-.6 5-6.4 2.2L32 16l-6.6 4.2-6.4-2.2-.6-5A22 22 0 0127 9.4z"/></svg></div><div class="muted">Caricamento…</div></div></div>
+  </template>
+
+  <!-- ===== login ===== -->
+  <template x-if="view === 'login'">
+    <div class="center-page">
+      <div class="login-ball glass"><svg viewBox="0 0 64 64" width="48" height="48" aria-hidden="true"><circle cx="32" cy="32" r="29" fill="#fff"/><path fill="#0b120d" d="M32 19l9 6.5-3.4 10.6H26.4L23 25.5zM12.5 22.5l6.7 1.6 3.4 10.4-5 6.7-6.9-.8A22 22 0 0112.5 22.5zM51.5 22.5a22 22 0 011.8 17.9l-6.9.8-5-6.7 3.4-10.4zM24 45.5h16l2.6 7.3a22 22 0 01-21.2 0zM27 9.4l5 3.9 5-3.9a22 22 0 018.6 3.6l-.6 5-6.4 2.2L32 16l-6.6 4.2-6.4-2.2-.6-5A22 22 0 0127 9.4z"/></svg></div>
+      <h1 class="login-title display">Pronostici<br><span>Serie A</span></h1>
+      <p class="tag">Indovina i risultati di ogni giornata, sfida gli amici e conquista la stagione.</p>
+      <div class="gwrap">
+        <button class="gbtn" type="button" @click="mock && onGoogle('mock')"><svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg><span x-text="mock ? 'Entra (dati di prova)' : 'Accedi con Google'"></span></button>
+        <div class="gis" x-show="!mock" x-init="mock || renderGoogle($el)"></div>
+      </div>
+      <p class="fine">Accesso riservato al gruppo.<br>Ti ricordiamo su questo dispositivo: niente login a ogni apertura.</p>
+      <p class="fine"><a href="privacy.html" style="color:inherit">Privacy</a></p>
+    </div>
+  </template>
+
+  <!-- ===== not authorised ===== -->
+  <template x-if="view === 'denied'">
+    <div class="center-page">
+      <div class="login-ball glass">🔒</div>
+      <h1 class="login-title display" style="font-size:34px">Account<br><span>non abilitato</span></h1>
+      <p class="tag">L'account <b x-text="deniedEmail || 'che hai usato'"></b> non è nella lista dei giocatori. Chiedi all'admin di aggiungerlo, oppure entra con un altro account.</p>
+      <button class="btn block" @click="logout()">Usa un altro account</button>
+    </div>
+  </template>
+
+  <!-- ===== error without data ===== -->
+  <template x-if="view === 'error'">
+    <div class="center-page">
+      <div class="login-ball glass">📡</div>
+      <h1 class="login-title display" style="font-size:34px">Qualcosa<br><span>non va</span></h1>
+      <p class="tag" x-text="errorText"></p>
+      <button class="btn block" @click="view = 'loading'; refresh()">Riprova</button>
+    </div>
+  </template>
+
+  <!-- ===== main ===== -->
+  <template x-if="view === 'main'">
+    <div>
+      <div class="refreshing glass" x-show="refreshing || loadingMd" x-transition.opacity><span class="spinner"></span>Aggiornamento</div>
+
+      <!-- ----- Giornata ----- -->
+      <section class="page" x-show="tab === 'giornata'">
+        <div class="hdr">
+          <div><div class="hello">Ciao <span x-text="me.nickname"></span> 👋</div><h1 class="display">La tua giornata</h1></div>
+          <div class="avatar" :style="`background:${color(me.nickname)}`" x-text="initials(me.nickname)" @click="openTab('profilo')"></div>
+        </div>
+        <div class="banner off" x-show="offline">📡 Sei offline: dati dell'ultimo aggiornamento</div>
+
+        <div class="md-pill glass">
+          <button class="arr" :disabled="md.matchday <= 1" @click="goMatchday(md.matchday - 1)" aria-label="Giornata precedente">‹</button>
+          <div class="mid"><b class="display" x-text="`${md.matchday}ª giornata`"></b>
+            <span x-text="[md.phase, mdRange].filter(Boolean).join(' · ') || ' '"></span></div>
+          <button class="arr" :disabled="md.matchday >= lastMatchday" @click="goMatchday(md.matchday + 1)" aria-label="Giornata successiva">›</button>
+        </div>
+
+        <template x-if="!md.matches">
+          <div class="list"><div class="skel"></div><div class="skel"></div><div class="skel"></div></div>
+        </template>
+
+        <template x-if="md.matches">
+          <div>
+            <div class="week" :style="`grid-template-columns: repeat(${days.length}, 1fr)`">
+              <template x-for="d in days" :key="d.key">
+                <button class="day" :class="{ glass: d.has, off: !d.has, on: d.key === selectedDay }" @click="selectedDay = d.key">
+                  <div class="dn" x-text="d.dn"></div><div class="dd" x-text="d.dd"></div>
+                  <div class="pt" x-show="d.has && d.pts !== null" x-text="`+${d.pts}`"></div>
+                  <div class="dot" x-show="d.has && d.pts === null"></div>
+                  <div class="pt" x-show="!d.has"></div>
+                </button>
+              </template>
+            </div>
+
+            <div class="sec"><h2 class="display" x-text="dayTitle"></h2><span x-text="daySubtitle"></span></div>
+            <div class="empty" x-show="!dayMatches.length">Nessuna partita in questo giorno</div>
+
+            <div class="list stagger">
+              <template x-for="m in dayMatches" :key="m.matchId">
+                <button class="mcard glass" @click="tapMatch(m)">
+                  <div class="top">
+                    <span x-text="`Serie A · ${md.matchday}ª`"></span>
+                    <span x-show="state(m) === 'open' || state(m) === 'mine'" x-text="`Chiude tra ${closesIn(m)}`"></span>
+                    <span x-show="state(m) === 'result'">Finita</span>
+                    <span x-show="state(m) === 'postponed'" class="chip warn">Rinviata</span>
+                    <span x-show="state(m) === 'cancelled'" class="chip warn">Annullata</span>
+                  </div>
+                  <div class="teams">
+                    <div class="team"><img class="crest md" :src="m.homeCrest" :alt="m.homeTeam" loading="lazy"><span x-text="m.homeTeam"></span></div>
+                    <div class="mid">
+                      <template x-if="state(m) === 'result'"><div><div class="score display" x-text="`${m.homeGoals} – ${m.awayGoals}`"></div><div class="sub" x-text="time(m)"></div></div></template>
+                      <template x-if="state(m) === 'started'"><div><div class="time display" x-text="time(m)"></div><div class="sub"><span class="live" x-text="isLive(m) ? 'IN CORSO' : 'INIZIATA'"></span></div></div></template>
+                      <template x-if="['open', 'mine', 'postponed', 'cancelled'].includes(state(m))"><div><div class="time display" x-text="time(m)"></div><div class="sub" x-text="dayTitle.split(' ')[0]"></div></div></template>
+                    </div>
+                    <div class="team"><img class="crest md" :src="m.awayCrest" :alt="m.awayTeam" loading="lazy"><span x-text="m.awayTeam"></span></div>
+                  </div>
+
+                  <template x-if="state(m) === 'result'">
+                    <div class="foot"><span class="mypred">Il tuo <b :class="`k-${myKind(m)}`" x-text="predText(m.myPrediction)"></b></span>
+                      <span class="pts-badge" :style="`color:${m.myPrediction && m.myPrediction.points ? 'var(--main)' : 'var(--muted)'}`" x-text="m.myPrediction ? `+${m.myPrediction.points || 0} pt` : '0 pt'"></span></div>
+                  </template>
+                  <template x-if="state(m) === 'started' || state(m) === 'cancelled'">
+                    <div class="foot"><span class="mypred">Il tuo <b x-text="predText(m.myPrediction)"></b></span><span class="lockin">🔒 Chiuso · vedi gli altri ›</span></div>
+                  </template>
+                  <template x-if="state(m) === 'mine' || (state(m) === 'postponed' && m.myPrediction)">
+                    <div class="foot"><span class="mypred">Il tuo <b x-text="predText(m.myPrediction)"></b></span><span class="lockin">✎ Modifica</span></div>
+                  </template>
+                  <template x-if="state(m) === 'open' || (state(m) === 'postponed' && !m.myPrediction)">
+                    <span class="btn cta">＋ Inserisci pronostico</span>
+                  </template>
+                </button>
+              </template>
+            </div>
+          </div>
+        </template>
+      </section>
+
+      <!-- ----- Classifica ----- -->
+      <section class="page" x-show="tab === 'classifica'">
+        <div class="lb-h"><h1 class="display">Classifica</h1><span class="chip" x-text="`Giornata ${currentMatchday}`"></span></div>
+        <div class="tabs glass">
+          <template x-for="t in tables" :key="t.name"><button :class="{ on: lbTab === t.name }" @click="lbTab = t.name" x-text="t.name"></button></template>
+        </div>
+        <div>
+          <div class="podium" x-show="podium.length">
+            <template x-for="(p, i) in podium" :key="p.nickname">
+              <div class="pod" :class="`${['second', 'first', 'third'][i]} ${p.me ? 'me' : ''}`" :style="`--c:${color(p.nickname)}`">
+                <div class="crown" x-show="i === 1">👑</div>
+                <div class="avatar" :style="`background:${color(p.nickname)}`" x-text="initials(p.nickname)"></div>
+                <div class="nm" x-text="p.me ? 'Tu' : p.nickname"></div><div class="ps" x-text="`${p.points} pt`"></div>
+                <div class="base display" x-text="p.pos"></div>
+              </div>
+            </template>
+          </div>
+          <div class="lrows stagger">
+            <template x-for="r in rest" :key="r.nickname">
+              <div class="lr glass" :class="{ me: r.me }">
+                <span class="pos" x-text="r.pos"></span>
+                <div class="avatar" :style="`background:${color(r.nickname)}`" x-text="initials(r.nickname)"></div>
+                <div class="n"><span x-text="r.me ? 'Tu' : r.nickname"></span><span class="bonus" x-show="r.bonus" x-text="`+${r.bonus} bonus`"></span>
+                  <small x-text="`${r.exact} esatti · ${r.signs} segni`"></small></div>
+                <div class="pt display" x-text="r.points"></div>
+              </div>
+            </template>
+          </div>
+        </div>
+        <p class="note">A parità di punti conta chi ha più risultati esatti. Bonus: <span x-text="bonusText"></span>.</p>
+      </section>
+
+      <!-- ----- Profilo ----- -->
+      <section class="page" x-show="tab === 'profilo'">
+        <div class="lb-h"><h1 class="display">Profilo</h1></div>
+        <div class="profile-card glass">
+          <div class="avatar" :style="`background:${color(me.nickname)}`" x-text="initials(me.nickname)"></div>
+          <h2 class="display" x-text="me.nickname"></h2>
+          <div class="muted" style="font-size:13px" x-text="myRow ? `${myRow.pos}º in classifica generale` : ''"></div>
+        </div>
+        <div class="stats" x-show="myRow">
+          <div class="glass"><b class="display" x-text="myRow && myRow.points"></b><span>Punti</span></div>
+          <div class="glass"><b class="display" x-text="myRow && myRow.exact"></b><span>Esatti</span></div>
+          <div class="glass"><b class="display" x-text="myRow && myRow.signs"></b><span>Segni</span></div>
+        </div>
+        <div class="rules glass">
+          <div><b x-text="`+${config.pointsSign}`"></b> segno giusto (1, X, 2)</div>
+          <div><b x-text="`+${Number(config.pointsSign) + Number(config.pointsExact)}`"></b> risultato esatto</div>
+          <div><b>Bonus</b> <span x-text="bonusText"></span></div>
+          <div class="muted" style="font-size:12px;margin-top:6px">Il pronostico si chiude all'inizio di ogni partita.</div>
+        </div>
+        <button class="btn ghost block" @click="logout()">Esci da questo dispositivo</button>
+        <p class="note"><a href="privacy.html" style="color:inherit">Privacy</a></p>
+      </section>
+
+      <div class="fade-bottom"></div>
+      <nav class="nav glass">
+        <button :class="{ on: tab === 'giornata' }" @click="openTab('giornata')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="16" rx="4"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span>Giornata</span></button>
+        <button :class="{ on: tab === 'classifica' }" @click="openTab('classifica')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M8 4h8v5a4 4 0 01-8 0z"/><path d="M8 6H5a3 3 0 003 4M16 6h3a3 3 0 01-3 4M12 13v4M8 21h8M9 17h6"/></svg><span>Classifica</span></button>
+        <button :class="{ on: tab === 'profilo' }" @click="openTab('profilo')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0116 0"/></svg><span>Profilo</span></button>
+      </nav>
+
+      <!-- ----- Prediction sheet ----- -->
+      <template x-if="sheet">
+        <div>
+          <div class="sheet-back" @click="closeOverlays()"></div>
+          <div class="sheet" role="dialog" aria-label="Il tuo pronostico">
+            <div class="grab"></div>
+            <div class="when" x-text="`${longDate(sheet.m)} · Serie A ${md.matchday}ª`"></div>
+            <h3 class="display" x-text="sheet.m.myPrediction ? 'Modifica pronostico' : 'Il tuo pronostico'"></h3>
+            <div class="steppers">
+              <div class="stp"><img class="crest lg" :src="sheet.m.homeCrest" alt=""><span class="nm" x-text="sheet.m.homeTeam"></span>
+                <div class="ctl"><button class="pm" @click="step('home', -1)" aria-label="Meno gol casa">−</button><span class="val display" :class="{ bump: sheet.bump === 'home' }" x-text="sheet.home"></span><button class="pm" @click="step('home', 1)" aria-label="Più gol casa">+</button></div></div>
+              <span class="dash display">:</span>
+              <div class="stp"><img class="crest lg" :src="sheet.m.awayCrest" alt=""><span class="nm" x-text="sheet.m.awayTeam"></span>
+                <div class="ctl"><button class="pm" @click="step('away', -1)" aria-label="Meno gol trasferta">−</button><span class="val display" :class="{ bump: sheet.bump === 'away' }" x-text="sheet.away"></span><button class="pm" @click="step('away', 1)" aria-label="Più gol trasferta">+</button></div></div>
+            </div>
+            <div class="quick">
+              <template x-for="q in QUICK" :key="q.join('-')"><button :class="{ on: sheet.home === q[0] && sheet.away === q[1] }" @click="pick(q[0], q[1])" x-text="q.join('-')"></button></template>
+            </div>
+            <div class="count" x-show="sheet.m.status !== 'POSTPONED'">⏱ Si chiude tra <b x-text="closesIn(sheet.m)"></b></div>
+            <div class="count" x-show="sheet.m.status === 'POSTPONED'">Partita rinviata: modificabile fino alla nuova data</div>
+            <button class="btn save" :disabled="sheet.saving" @click="save()"><span class="spinner" x-show="sheet.saving"></span><span x-text="sheet.saving ? 'Salvataggio…' : 'Salva pronostico'"></span></button>
+          </div>
+        </div>
+      </template>
+
+      <!-- ----- Match detail ----- -->
+      <template x-if="detail">
+        <div class="detail">
+          <div class="inner">
+            <div class="hero">
+              <div class="nav-top"><button class="back glass" @click="closeOverlays()" aria-label="Indietro">←</button><span class="chip" x-text="`${md.matchday}ª giornata`"></span><span style="width:40px"></span></div>
+              <div class="date" x-text="longDate(detail)"></div>
+              <div class="sc">
+                <div class="tm"><img class="crest lg" :src="detail.homeCrest" alt=""><span x-text="detail.homeTeam"></span></div>
+                <div>
+                  <div class="big display" x-text="state(detail) === 'result' ? `${detail.homeGoals} – ${detail.awayGoals}` : 'vs'"></div>
+                  <div class="fin" x-show="state(detail) === 'result'">Finita</div>
+                  <div class="fin" x-show="state(detail) === 'started'"><span class="live" x-text="isLive(detail) ? 'IN CORSO' : 'INIZIATA'"></span></div>
+                  <div class="fin" x-show="state(detail) === 'cancelled'">Annullata · 0 punti a tutti</div>
+                </div>
+                <div class="tm"><img class="crest lg" :src="detail.awayCrest" alt=""><span x-text="detail.awayTeam"></span></div>
+              </div>
+            </div>
+            <template x-if="state(detail) === 'result'">
+              <div>
+                <div class="summary">
+                  <div class="glass"><b class="display" style="color:var(--gold)" x-text="detailCounts.exact"></b><span>Esatti</span></div>
+                  <div class="glass"><b class="display" style="color:var(--sign)" x-text="detailCounts.sign"></b><span>Segni</span></div>
+                  <div class="glass"><b class="display" style="color:var(--wrong)" x-text="detailCounts.wrong"></b><span>Sbagliati</span></div>
+                  <div class="glass"><b class="display" style="color:var(--miss)" x-text="detailCounts.miss"></b><span>Assenti</span></div>
+                </div>
+                <div class="bar">
+                  <span :style="`flex:${detailCounts.exact};background:var(--gold)`"></span><span :style="`flex:${detailCounts.sign};background:var(--sign)`"></span>
+                  <span :style="`flex:${detailCounts.wrong};background:var(--wrong)`"></span><span :style="`flex:${detailCounts.miss};background:var(--miss)`"></span>
+                </div>
+              </div>
+            </template>
+            <div class="sec"><h2 class="display">Pronostici</h2><span x-text="`${detailRows.filter((r) => r.kind !== 'miss').length} su ${detailRows.length}`"></span></div>
+            <div class="preds glass stagger">
+              <template x-for="r in detailRows" :key="r.userId">
+                <div class="pr" :class="`k-${r.kind} ${r.me ? 'me' : ''}`">
+                  <div class="avatar" :style="`background:${color(r.name)}`" x-text="initials(r.name)"></div>
+                  <div class="n"><span x-text="r.nickname"></span><small x-text="KIND[r.kind]"></small></div>
+                  <span class="p" x-text="predText(r)"></span>
+                  <span class="pts" x-text="r.kind === 'none' || r.points === null ? '' : `+${r.points}`"></span>
+                </div>
+              </template>
+            </div>
+          </div>
+        </div>
+      </template>
+    </div>
+  </template>
+
+  <!-- toast -->
+  <template x-if="toast">
+    <div class="toast" :class="toast.kind" role="status"><span class="dot" x-text="toast.kind === 'ok' ? '✓' : '!'"></span><span x-text="toast.text"></span></div>
+  </template>
+</div>
+</body>
+</html>

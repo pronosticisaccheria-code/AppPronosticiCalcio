@@ -95,6 +95,7 @@ const Setup = (() => {
     out.push(toAdd.length ? `Config: aggiunte ${toAdd.map(([k]) => k).join(', ')}` : 'Config: tutte le chiavi presenti');
 
     out.push(fixPointFormulas());
+    out.push(Auth.ensureSecret() ? 'SESSION_SECRET creato (login ricordato sui dispositivi)' : 'SESSION_SECRET presente');
 
     const wanted = Number((toAdd.find(([k]) => k === 'syncEveryMinutes') || [])[1] || cfg.syncEveryMinutes);
     const minutes = ALLOWED_MINUTES.includes(wanted) ? wanted : 15;

@@ -1,6 +1,7 @@
 /**
  * Web app entry points (INIT §4). Always POST text/plain with a JSON body:
- *   { action, idToken, payload }  ->  { ok: true, data } | { ok: false, error: { code, message } }
+ *   { action, token, payload }  ->  { ok: true, data, session? } | { ok: false, error: { code, message } }
+ * `token` is a Google ID token or a session token; `session` is a new session token to store on the device.
  * Every check (identity, whitelist, lock, visibility, admin role) happens here on the server.
  */
 const Api = (() => {
@@ -45,8 +46,10 @@ const Api = (() => {
       if (action === 'ping') return { ok: true, data: { version: VERSION, serverTimeUtc: nowIso() } };
       if (!Object.prototype.hasOwnProperty.call(ACTIONS, action)) fail('VALIDATION', 'Azione sconosciuta');
       const payload = request.payload && typeof request.payload === 'object' ? request.payload : {};
-      const user = Auth.authenticate(request.idToken);
-      return { ok: true, data: ACTIONS[action](user, payload) };
+      const user = Auth.authenticate(request.token || request.idToken);
+      const response = { ok: true, data: ACTIONS[action](user, payload) };
+      if (user.session) response.session = user.session;
+      return response;
     } catch (err) {
       if (err.apiCode) return { ok: false, error: { code: err.apiCode, message: err.message } };
       try { Sheets.log('ERROR', 'api', err.stack || err.message); } catch (ignored) { /* logging must not hide the error */ }

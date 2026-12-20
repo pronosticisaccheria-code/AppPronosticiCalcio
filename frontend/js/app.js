@@ -1,0 +1,379 @@
+/**
+ * App state and behaviour (Alpine.js component "app").
+ * All checks happen on the server; here we only reflect `locked` and the server time (DIRECTIONS, Frontend).
+ * `?mock` in the URL uses fake data (js/mock.js) to work on the interface without logging in.
+ */
+import Alpine from 'https://cdn.jsdelivr.net/npm/alpinejs@3.17.6/dist/module.esm.min.js';
+import * as realApi from './api.js';
+
+const MOCK = new URLSearchParams(location.search).has('mock');
+const api = MOCK ? await import('./mock.js') : realApi;
+
+const CACHE_KEY = 'psa.cache';
+const TZ = 'Europe/Rome';
+const fmtTime = new Intl.DateTimeFormat('it-IT', { timeZone: TZ, hour: '2-digit', minute: '2-digit' });
+const fmtKey = new Intl.DateTimeFormat('sv-SE', { timeZone: TZ }); // yyyy-mm-dd
+const fmtLong = new Intl.DateTimeFormat('it-IT', { timeZone: TZ, weekday: 'long', day: 'numeric', month: 'long' });
+const MONTHS = ['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'luglio', 'agosto', 'settembre', 'ottobre', 'novembre', 'dicembre'];
+const WEEKDAYS = ['Dom', 'Lun', 'Mar', 'Mer', 'Gio', 'Ven', 'Sab'];
+const WEEKDAYS_LONG = ['Domenica', 'Lunedì', 'Martedì', 'Mercoledì', 'Giovedì', 'Venerdì', 'Sabato'];
+const COLORS = ['#ffd24a', '#7dd3fc', '#f9a8d4', '#a7f3d0', '#fdba74', '#c4b5fd', '#fca5a5', '#bef264', '#e5e7eb', '#5eead4', '#fde68a', '#93c5fd'];
+const LIVE = ['IN_PLAY', 'PAUSED'];
+const QUICK = [[1, 0], [2, 1], [1, 1], [0, 0], [2, 0], [0, 1], [1, 2], [2, 2]];
+const DAY_MS = 86400000;
+
+const dayKey = (iso) => fmtKey.format(new Date(iso));
+const keyToDate = (key) => { const [y, m, d] = key.split('-').map(Number); return new Date(Date.UTC(y, m - 1, d, 12)); };
+const dateToKey = (date) => date.toISOString().slice(0, 10);
+const hash = (s) => [...String(s)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
+const sign = (a, b) => Math.sign(a - b);
+
+/** exact | sign | wrong for a played match, none if not played yet, miss without prediction. */
+const kindOf = (pred, m) => {
+  if (!pred || pred.predHome === null || pred.predHome === undefined) return 'miss';
+  if (m.homeGoals === null || m.homeGoals === undefined) return 'none';
+  if (pred.predHome === m.homeGoals && pred.predAway === m.awayGoals) return 'exact';
+  return sign(pred.predHome, pred.predAway) === sign(m.homeGoals, m.awayGoals) ? 'sign' : 'wrong';
+};
+
+const emailFromJwt = (jwt) => {
+  try { return JSON.parse(atob(jwt.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).email || ''; } catch (e) { return ''; }
+};
+
+Alpine.data('app', () => ({
+  view: 'loading', // loading | login | denied | error | main
+  tab: 'giornata',
+  me: null,
+  config: {},
+  players: [],
+  currentMatchday: 1,
+  lastMatchday: 38,
+  md: null,
+  mdCache: {},
+  selectedDay: null,
+  tables: [],
+  lbTab: 'Generale',
+  detail: null,
+  sheet: null,
+  toast: null,
+  toastTimer: null,
+  loadingMd: false,
+  refreshing: false,
+  offline: !navigator.onLine,
+  offset: 0,
+  now: Date.now(),
+  lastRefresh: 0,
+  deniedEmail: '',
+  errorText: '',
+  gisReady: false,
+  mock: MOCK,
+  QUICK,
+  KIND: { exact: 'Esatto', sign: 'Segno', wrong: 'Sbagliato', miss: 'Non inserito', none: 'In attesa' },
+
+  init() {
+    setInterval(() => { this.now = Date.now() + this.offset; }, 1000);
+    addEventListener('online', () => { this.offline = false; if (this.view === 'main') this.refresh(); });
+    addEventListener('offline', () => { this.offline = true; });
+    addEventListener('popstate', () => this.closeOverlays(true));
+    addEventListener('keydown', (e) => { if (e.key === 'Escape') this.closeOverlays(); });
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden && this.view === 'main' && Date.now() - this.lastRefresh > 60000) this.refresh();
+    });
+    if (!MOCK && !/^https:\/\//.test(window.APP_CONFIG.SCRIPT_URL)) {
+      this.view = 'error';
+      this.errorText = 'Configurazione mancante: SCRIPT_URL in config.js';
+      return;
+    }
+    if (api.session.get()) {
+      const cached = this.readCache();
+      if (cached) this.apply(cached, false);
+      this.refresh();
+    } else {
+      this.showLogin();
+    }
+  },
+
+  // ---------- data ----------
+  readCache() {
+    try { return JSON.parse(localStorage.getItem(CACHE_KEY)); } catch (e) { return null; }
+  },
+  writeCache(data) {
+    try { localStorage.setItem(CACHE_KEY, JSON.stringify(data)); } catch (e) { /* storage full: not critical */ }
+  },
+  syncClock(serverTimeUtc) {
+    if (serverTimeUtc) { this.offset = Date.parse(serverTimeUtc) - Date.now(); this.now = Date.now() + this.offset; }
+  },
+  apply(data, fresh) {
+    this.me = data.me;
+    this.config = data.config;
+    this.players = data.players || [];
+    this.currentMatchday = data.currentMatchday;
+    this.lastMatchday = data.lastMatchday;
+    this.tables = data.leaderboard.tables;
+    if (fresh) { this.syncClock(data.serverTimeUtc); this.writeCache(data); }
+    if (!this.md || this.md.matchday === data.matchday.matchday) this.setMatchday(data.matchday);
+    this.mdCache[data.matchday.matchday] = data.matchday;
+    this.view = 'main';
+  },
+  setMatchday(md) {
+    const sameMd = this.md && this.md.matchday === md.matchday;
+    this.md = md;
+    if (!sameMd || !this.days.some((d) => d.key === this.selectedDay && d.has)) this.pickDay();
+  },
+  async refresh() {
+    this.refreshing = true;
+    try {
+      const data = await api.call('bootstrap', this.md ? { matchday: this.md.matchday } : {});
+      this.apply(data, true);
+      this.lastRefresh = Date.now();
+      this.offline = false;
+    } catch (e) {
+      this.handleError(e);
+    } finally {
+      this.refreshing = false;
+    }
+  },
+  async goMatchday(n) {
+    if (n < 1 || n > this.lastMatchday || this.loadingMd) return;
+    this.md = this.mdCache[n] || { matchday: n, phase: '', matches: null };
+    this.pickDay();
+    this.loadingMd = true;
+    try {
+      const data = await api.call('getMatchday', { matchday: n });
+      this.syncClock(data.serverTimeUtc);
+      this.mdCache[n] = data;
+      if (this.md.matchday === n) this.setMatchday(data);
+    } catch (e) {
+      this.handleError(e);
+    } finally {
+      this.loadingMd = false;
+    }
+  },
+  handleError(e) {
+    if (e.code === 'INVALID_TOKEN') { this.showLogin('Sessione scaduta: accedi di nuovo'); return; }
+    if (e.code === 'NOT_AUTHORIZED') { this.view = 'denied'; return; }
+    if (e.code === 'NETWORK') {
+      this.offline = true;
+      if (this.view === 'loading') { this.view = 'error'; this.errorText = 'Connessione assente. Riprova quando sei online.'; }
+      return;
+    }
+    if (this.view === 'loading') { this.view = 'error'; this.errorText = e.message || 'Errore del server'; return; }
+    this.showToast(e.message || 'Errore', 'err');
+  },
+
+  // ---------- login ----------
+  showLogin(message) {
+    this.view = 'login';
+    if (message) this.showToast(message, 'err');
+  },
+  /** Called by x-init each time the login screen appears, so the button is there after logout too. */
+  renderGoogle(el) {
+    const gis = window.google && window.google.accounts && window.google.accounts.id;
+    if (!gis) { setTimeout(() => this.renderGoogle(el), 200); return; }
+    if (!el.isConnected) return;
+    if (!this.gisReady) {
+      gis.initialize({ client_id: window.APP_CONFIG.GOOGLE_CLIENT_ID, callback: (r) => this.onGoogle(r.credential) });
+      this.gisReady = true;
+    }
+    el.replaceChildren();
+    gis.renderButton(el, { type: 'standard', theme: 'outline', size: 'large', text: 'signin_with', locale: 'it', width: Math.min(400, el.offsetWidth || 300) });
+  },
+  async onGoogle(credential) {
+    this.deniedEmail = emailFromJwt(credential);
+    this.view = 'loading';
+    try {
+      const data = await api.call('bootstrap', {}, credential);
+      this.apply(data, true);
+      this.lastRefresh = Date.now();
+    } catch (e) {
+      this.handleError(e);
+      if (this.view === 'loading') this.showLogin();
+    }
+  },
+  logout() {
+    api.session.clear();
+    localStorage.removeItem(CACHE_KEY);
+    if (window.google && window.google.accounts) window.google.accounts.id.disableAutoSelect();
+    this.sheet = null; this.detail = null;
+    this.showLogin(); // leave the main screen first, then clear its data
+    this.$nextTick(() => Object.assign(this, { me: null, md: null, mdCache: {}, tables: [], tab: 'giornata' }));
+  },
+
+  // ---------- matchday & days ----------
+  get mdRange() {
+    const ms = (this.md && this.md.matches) || [];
+    if (!ms.length) return '';
+    const keys = ms.map((m) => dayKey(m.kickoffUtc)).sort();
+    const [a, b] = [keyToDate(keys[0]), keyToDate(keys[keys.length - 1])];
+    const month = (d) => MONTHS[d.getUTCMonth()];
+    if (keys[0] === keys[keys.length - 1]) return `${a.getUTCDate()} ${month(a)}`;
+    return month(a) === month(b) ? `${a.getUTCDate()}–${b.getUTCDate()} ${month(b)}` : `${a.getUTCDate()} ${month(a)} – ${b.getUTCDate()} ${month(b)}`;
+  },
+  get days() {
+    const ms = (this.md && this.md.matches) || [];
+    if (!ms.length) return [];
+    const keys = [...new Set(ms.map((m) => dayKey(m.kickoffUtc)))].sort();
+    const first = keyToDate(keys[0]);
+    const monday = new Date(first.getTime() - ((first.getUTCDay() + 6) % 7) * DAY_MS);
+    const last = keyToDate(keys[keys.length - 1]);
+    const end = new Date(Math.max(monday.getTime() + 6 * DAY_MS, last.getTime()));
+    const out = [];
+    for (let d = monday; d <= end; d = new Date(d.getTime() + DAY_MS)) {
+      const key = dateToKey(d);
+      const dayMs = ms.filter((m) => dayKey(m.kickoffUtc) === key);
+      const scored = dayMs.filter((m) => m.myPrediction && m.myPrediction.points !== null && m.homeGoals !== null);
+      out.push({
+        key, dn: WEEKDAYS[d.getUTCDay()], dd: d.getUTCDate(), has: dayMs.length > 0,
+        pts: scored.length ? scored.reduce((s, m) => s + m.myPrediction.points, 0) : null,
+      });
+    }
+    return out;
+  },
+  pickDay() {
+    const ms = (this.md && this.md.matches) || [];
+    if (!ms.length) { this.selectedDay = null; return; }
+    const keys = [...new Set(ms.map((m) => dayKey(m.kickoffUtc)))].sort();
+    const today = fmtKey.format(new Date(this.now));
+    const pending = ms.filter((m) => m.homeGoals === null && !['CANCELLED'].includes(m.status)).map((m) => dayKey(m.kickoffUtc)).sort();
+    this.selectedDay = keys.includes(today) ? today : (pending[0] || keys[keys.length - 1]);
+  },
+  get dayMatches() {
+    const ms = (this.md && this.md.matches) || [];
+    return ms.filter((m) => dayKey(m.kickoffUtc) === this.selectedDay);
+  },
+  get dayTitle() {
+    if (!this.selectedDay) return '';
+    const d = keyToDate(this.selectedDay);
+    return `${WEEKDAYS_LONG[d.getUTCDay()]} ${d.getUTCDate()}`;
+  },
+  get daySubtitle() {
+    const ms = this.dayMatches;
+    const todo = ms.filter((m) => this.state(m) === 'open').length;
+    const n = `${ms.length} ${ms.length === 1 ? 'partita' : 'partite'}`;
+    return todo ? `${n} · ${todo} da pronosticare` : n;
+  },
+
+  // ---------- match helpers ----------
+  isLocked(m) {
+    if (m.status === 'POSTPONED') return false;
+    return m.locked || (m.lockAtUtc && this.now >= Date.parse(m.lockAtUtc));
+  },
+  state(m) {
+    if (m.status === 'CANCELLED') return 'cancelled';
+    if (m.homeGoals !== null && m.homeGoals !== undefined) return 'result';
+    if (this.isLocked(m)) return 'started';
+    if (m.status === 'POSTPONED') return 'postponed';
+    return m.myPrediction ? 'mine' : 'open';
+  },
+  isLive(m) { return LIVE.includes(m.status); },
+  time(m) { return fmtTime.format(new Date(m.kickoffUtc)); },
+  longDate(m) { const s = fmtLong.format(new Date(m.kickoffUtc)); return `${s.charAt(0).toUpperCase()}${s.slice(1)} · ${this.time(m)}`; },
+  closesIn(m) {
+    if (!m.lockAtUtc) return '';
+    const ms = Date.parse(m.lockAtUtc) - this.now;
+    if (ms <= 0) return 'adesso';
+    const d = Math.floor(ms / DAY_MS); const h = Math.floor(ms / 3600000) % 24; const min = Math.floor(ms / 60000) % 60; const s = Math.floor(ms / 1000) % 60;
+    if (d > 0) return `${d}g ${h}h`;
+    if (h > 0) return `${h}h ${min}m`;
+    return min > 0 ? `${min}m ${s}s` : `${s}s`;
+  },
+  predText(p) { return p && p.predHome !== null ? `${p.predHome}-${p.predAway}` : '—'; },
+  myKind(m) { return kindOf(m.myPrediction, m); },
+  tapMatch(m) {
+    const s = this.state(m);
+    if (s === 'open' || s === 'mine' || s === 'postponed') this.openSheet(m);
+    else this.openDetail(m);
+  },
+
+  // ---------- overlays ----------
+  pushOverlay() { history.pushState({ overlay: true }, ''); },
+  closeOverlays(fromPopstate = false) {
+    if (!this.sheet && !this.detail) return;
+    this.sheet = null;
+    this.detail = null;
+    if (!fromPopstate && history.state && history.state.overlay) history.back();
+  },
+  openSheet(m) {
+    const p = m.myPrediction;
+    this.sheet = { m, home: p ? p.predHome : 0, away: p ? p.predAway : 0, saving: false, bump: '' };
+    this.pushOverlay();
+  },
+  step(side, delta) {
+    const s = this.sheet;
+    s[side] = Math.min(20, Math.max(0, s[side] + delta));
+    s.bump = '';
+    this.$nextTick(() => { s.bump = side; });
+  },
+  pick(h, a) { this.sheet.home = h; this.sheet.away = a; },
+  async save() {
+    const s = this.sheet;
+    if (!s || s.saving) return;
+    if (this.isLocked(s.m)) { this.closeOverlays(); this.showToast('Troppo tardi: la partita è iniziata', 'err'); return; }
+    s.saving = true;
+    try {
+      await api.call('savePrediction', { matchId: s.m.matchId, predHome: s.home, predAway: s.away });
+      s.m.myPrediction = { predHome: s.home, predAway: s.away, points: null };
+      this.persistMatchday();
+      this.closeOverlays();
+      this.showToast(`Pronostico salvato: ${s.home}-${s.away}`, 'ok');
+    } catch (e) {
+      s.saving = false;
+      if (e.code === 'LOCKED') { this.closeOverlays(); this.showToast('Troppo tardi: la partita è iniziata', 'err'); this.goMatchday(this.md.matchday); return; }
+      this.handleError(e);
+    }
+  },
+  persistMatchday() {
+    const cached = this.readCache();
+    if (cached && cached.matchday.matchday === this.md.matchday) { cached.matchday = JSON.parse(JSON.stringify(this.md)); this.writeCache(cached); }
+  },
+  openDetail(m) { this.detail = m; this.pushOverlay(); },
+  get detailRows() {
+    const m = this.detail;
+    if (!m || !this.me) return [];
+    const rows = [];
+    if (m.myPrediction) rows.push({ userId: this.me.userId, name: this.me.nickname, nickname: 'Tu', me: true, ...m.myPrediction });
+    (m.others || []).forEach((o) => rows.push({ ...o, name: o.nickname, me: false }));
+    const seen = new Set(rows.map((r) => r.userId));
+    this.players.filter((p) => !seen.has(p.userId)).forEach((p) => {
+      const me = p.userId === this.me.userId;
+      rows.push({ userId: p.userId, name: p.nickname, nickname: me ? 'Tu' : p.nickname, me, predHome: null, predAway: null, points: null });
+    });
+    const order = { exact: 0, sign: 1, none: 1, wrong: 2, miss: 3 };
+    return rows.map((r) => ({ ...r, kind: kindOf(r, m) }))
+      .sort((a, b) => order[a.kind] - order[b.kind] || (b.points || 0) - (a.points || 0) || a.nickname.localeCompare(b.nickname));
+  },
+  get detailCounts() {
+    const c = { exact: 0, sign: 0, wrong: 0, miss: 0 };
+    this.detailRows.forEach((r) => { if (c[r.kind] !== undefined) c[r.kind] += 1; });
+    return c;
+  },
+
+  // ---------- leaderboard & profile ----------
+  openTab(t) {
+    this.tab = t;
+    scrollTo({ top: 0 });
+    if (t === 'classifica' && !MOCK) {
+      api.call('getLeaderboard').then((d) => { this.tables = d.tables; }).catch((e) => this.handleError(e));
+    }
+  },
+  get table() { const t = this.tables.find((x) => x.name === this.lbTab); return t ? t.rows : []; },
+  get podium() { const r = this.table; return r.length >= 3 ? [r[1], r[0], r[2]] : []; },
+  get rest() { return this.table.length >= 3 ? this.table.slice(3) : this.table; },
+  get myRow() { const t = this.tables.find((x) => x.name === 'Generale'); return t ? t.rows.find((r) => r.me) : null; },
+  get bonusText() {
+    const t = this.config.bonusSignsThreshold; const p = this.config.bonusPoints;
+    return t && p ? `+${p} punti a chi indovina almeno ${t} segni in una fase` : 'nessun bonus attivo';
+  },
+
+  // ---------- ui helpers ----------
+  color(id) { return COLORS[hash(id) % COLORS.length]; },
+  initials(name) { return String(name || '?').slice(0, 2).toUpperCase(); },
+  showToast(text, kind = 'ok') {
+    clearTimeout(this.toastTimer);
+    this.toast = { text, kind, id: Date.now() };
+    this.toastTimer = setTimeout(() => { this.toast = null; }, 2800);
+  },
+}));
+
+window.Alpine = Alpine;
+Alpine.start();

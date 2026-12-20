@@ -62,18 +62,18 @@ Riferimento concreto: `sheet/Pronostici Serie A 2026-2027 - automatico v2.xlsx` 
 - I pronostici sono legati a `userId`, non all'email: le email degli amici si possono aggiungere/cambiare dopo senza toccare lo storico. Login: email del token → riga di `Users` → userId.
 - **matchId provvisori**: i dati importati usano `giornata*100 + n` (es. 1503). Alla prima sync con football-data, `setup`/`syncMatches` deve associare ogni partita locale all'ID API tramite (matchday, homeTeam, awayTeam), con una tabella di corrispondenza dei nomi squadra, e aggiornare i matchId anche in `Predictions`. Poi si usano solo gli ID API.
 
-Script Properties: `FOOTBALL_DATA_TOKEN` (chiave football-data, già impostata), `GOOGLE_CLIENT_ID`.
+Script Properties: `FOOTBALL_DATA_TOKEN` (chiave football-data, già impostata), `GOOGLE_CLIENT_ID`, `SESSION_SECRET` (creato da `setup()`; cambiarlo disconnette tutti i dispositivi), `LAST_SYNC` (scritto dalla sync).
 Stati partita dell'API: SCHEDULED, TIMED, IN_PLAY, PAUSED, FINISHED, POSTPONED, SUSPENDED, CANCELLED, AWARDED. Gol da `score.fullTime`. Se `manualOverride` = TRUE la sync non tocca i gol.
 
 ## 4. API (frontend ↔ Apps Script)
 - Un solo endpoint `/exec`. Sempre **POST** con `Content-Type: text/plain;charset=utf-8` e corpo JSON (niente preflight CORS, niente header personalizzati). `doGet` = solo controllo di stato.
-- Richiesta: `action`, `idToken`, `payload`. Risposta: `ok: true, data` oppure `ok: false, error: {code, message}`.
+- Richiesta: `action`, `token`, `payload`. `token` = ID token Google (primo accesso) oppure token di sessione `s1.…` del backend (THINKING D-21). Risposta: `ok: true, data` (+ `session`: nuovo token di sessione da salvare sul dispositivo, dopo un login Google o quando mancano meno di 15 giorni alla scadenza dei 60) oppure `ok: false, error: {code, message}`.
 - Codici di errore: `INVALID_TOKEN` (il frontend rinnova il token e riprova una volta), `NOT_AUTHORIZED`, `FORBIDDEN`, `LOCKED`, `VALIDATION`, `NOT_FOUND`, `BUSY` (riprova), `INTERNAL`.
 
 | Azione | Payload | Restituisce |
 |---|---|---|
 | `ping` (senza token) | — | versione API, ora del server |
-| `bootstrap` | matchday? | me, config, giornata corrente con partite e miei pronostici, classifica sintetica, serverTimeUtc |
+| `bootstrap` | matchday? | me, config, phases, players (giocatori attivi), currentMatchday, lastMatchday, giornata con partite e miei pronostici, classifiche, serverTimeUtc |
 | `getMatchday` | matchday | partite con `locked` (calcolato dal server), mio pronostico, miei punti, pronostici altrui **solo se locked** |
 | `savePrediction` | matchId, predHome, predAway | pronostico salvato (interi 0–20, partita non bloccata) |
 | `getLeaderboard` | — | tabelle Generale, Apertura, Clausura lette dalla scheda `Leaderboard` (pos, nickname, punti, esatti, segni, bonus, `me`) |

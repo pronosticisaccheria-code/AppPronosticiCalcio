@@ -44,19 +44,19 @@ Account di test: **A** admin/proprietario, **B** giocatore, **C** non in whiteli
 ✅ Accettazione: tutti i casi di test passano; i punti coincidono con quelli del vecchio Excel sugli stessi dati.
 
 ## Fase 4 — Frontend MVP
-- [ ] 4.1 Confermare la libreria UI (THINKING D-09).
-- [ ] 4.2 Scheletro + `config.example.js` + client API unico (rinnovo token, nuovi tentativi).
-- [ ] 4.3 Login GIS, schermata "non autorizzato", logout.
-- [ ] 4.4 Vista Giornata: partite, input, salvataggio, blocco, conto alla rovescia, navigazione tra giornate.
-- [ ] 4.5 Vista Classifica.
-- [ ] 4.6 Stati di caricamento, errore, offline, vuoto.
+- [x] 4.1 Libreria UI e stile confermati (THINKING D-09, Q-08: stile D).
+- [x] 4.2 Scheletro (`frontend/index.html`, `css/app.css`, `js/app.js` con Alpine) + `config.js` (pubblico) + client API unico `js/api.js` (sessione ricordata D-21, nuovo tentativo su rete/BUSY). `?mock` = dati finti (`js/mock.js`).
+- [x] 4.3 Login GIS, schermata "non autorizzato", logout.
+- [x] 4.4 Vista Giornata: partite, input, salvataggio, blocco, conto alla rovescia, navigazione tra giornate.
+- [x] 4.5 Vista Classifica.
+- [x] 4.6 Stati di caricamento, errore, offline, vuoto.
 - [ ] 4.7 👤 GitHub Pages con workflow Actions che pubblica `frontend/`.
 
 ✅ Accettazione: B da telefono fa login, salva, ritrova i pronostici dopo il refresh, non può modificarli dopo il kickoff; C bloccato; token scaduto rinnovato in modo trasparente; nickname con `<b>` mostrato come testo; layout corretto a 375px e su desktop.
 
 ## Fase 5 — Rifinitura
 - [ ] 5.1 PWA (manifest, icone, service worker che mette in cache solo i file statici).
-- [ ] 5.2 Pronostici altrui visibili dopo il kickoff.
+- [x] 5.2 Pronostici altrui visibili dopo il kickoff.
 - [ ] 5.3 Storico per giocatore e grafico dei punti per giornata.
 - [ ] 5.4 Badge e statistiche.
 - [ ] 5.5 Pannello admin (sync manuale, gestione utenti).
@@ -75,6 +75,7 @@ Manutenzione: nuova stagione → `season` in Config + `syncMatches()`; nuovo ami
 ---
 
 ## Diario (la voce più recente in cima)
+**2026-12-20** — Stile D scelto. Frontend scritto (login, non autorizzato, errore, giornata con calendario settimanale e card, pannello pronostico, partita con pronostici di tutti, classifica con podio, profilo, offline, caricamenti, cache sul dispositivo) e provato con `?mock` nel browser a 375 px: nessun errore in console. Backend: sessione ricordata (`SESSION_SECRET`, 11 test locali ok) ed elenco `players`; caricato con `clasp push`. Workflow Pages pronto. Prossimo passo 👤: `setup()` → nuova versione del deployment → URL `/exec` in `config.js` → prova reale su localhost:5500 → commit/push + Pages.
 **2026-12-19** — Prove della Fase 2 superate dall'utente (bootstrap, salvataggio e modifica, LOCKED, VALIDATION, FORBIDDEN, INVALID_TOKEN, NOT_AUTHORIZED). Tempi 1,1–4,5 s → aggiunta la cache dei dati (D-20), testata in locale e caricata. Misurato: ~1,2 s con la cache (5,8 s solo alla prima richiesta, che la ricostruisce). Fase 2 completata. Verificato anche il rinnovo della cache dopo una modifica a mano (`appTitle`).
 **2026-12-19** — Bootstrap funziona (login, whitelist, giornata, blocchi, visibilità). Problema: le formule dei punti scritte da `setup()` davano `#ERROR!` perché il foglio in locale it_IT interpreta le formule scritte dal codice con `;`. Soluzione: foglio in locale Stati Uniti; `setup()` ora segnala l'errore invece di lasciarlo passare. Rieseguito: formule ok, nessun errore nel foglio.
 **2026-12-19** — Fase 2 scritta e caricata con `clasp push`: router, auth, azioni, classifica letta dal foglio (D-18), regole di blocco (D-19); `setup()` collega le formule dei punti a Config. Prossimo passo 👤: `setup()` → deploy web app → email dell'account B in Users → prove con `tools/api-test.html`.
