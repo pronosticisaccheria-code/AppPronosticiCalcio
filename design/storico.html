@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Storico: proposte A e B</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #040705; --surface: rgba(255,255,255,.06); --surface2: rgba(255,255,255,.11); --line: rgba(255,255,255,.12);
+    --text: #fff; --muted: rgba(255,255,255,.58); --main: #2fbf5b; --main-ink: #04140a; --gold: #ffd24a;
+    --ease: cubic-bezier(.2,.8,.2,1);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { background: #101411; }
+  body { color: var(--text); font-family: Poppins, system-ui, sans-serif; padding: 28px 18px 60px; }
+  button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+  .intro { max-width: 820px; margin: 0 auto 22px; }
+  .intro h1 { font-size: 24px; } .intro p { color: var(--muted); font-size: 13.5px; margin-top: 4px; }
+  .switch { display: none; gap: 6px; padding: 5px; border-radius: 999px; background: var(--surface); border: 1px solid var(--line); margin: 14px auto 0; max-width: 375px; }
+  .switch button { flex: 1; padding: 8px 0; border-radius: 999px; font-size: 13px; font-weight: 600; color: var(--muted); }
+  .switch button.on { background: var(--main); color: var(--main-ink); }
+  .row { display: flex; gap: 40px; justify-content: center; flex-wrap: wrap; }
+  .col { width: 375px; } .col > h2 { font-size: 17px; margin-bottom: 4px; } .col > h2 b { color: var(--main); }
+  .col > p { color: var(--muted); font-size: 12.5px; margin-bottom: 12px; min-height: 36px; }
+  @media (max-width: 820px) { body { padding: 20px 8px 40px; } .intro { padding: 0 8px; } .switch { display: flex; } .col { display: none; width: 100%; } .col > h2, .col > p { padding: 0 8px; } .col.show { display: block; } .col > p { min-height: 0; } .phone { width: 100%; height: 78vh; border-radius: 26px; box-shadow: 0 0 0 4px #1d221f; } }
+
+  /* phone */
+  .phone { position: relative; width: 375px; height: 760px; border-radius: 34px; overflow: hidden; background: var(--bg);
+    box-shadow: 0 0 0 8px #1d221f, 0 24px 60px rgba(0,0,0,.6); transform: translateZ(0); }
+  .screen { position: absolute; inset: 0; overflow-y: auto; padding: 16px 16px 110px; scrollbar-width: none; }
+  .screen::-webkit-scrollbar { display: none; }
+  .glass { background: var(--surface); border: 1px solid var(--line); backdrop-filter: blur(16px) saturate(140%); border-radius: 22px; }
+  .head { display: flex; justify-content: space-between; align-items: center; padding: 6px 2px 10px; }
+  .head h1 { font-size: 26px; font-weight: 800; letter-spacing: -.3px; }
+  .chip { font-size: 12px; font-weight: 600; padding: 6px 12px; border-radius: 999px; background: var(--surface2); border: 1px solid var(--line); }
+  .tabs { display: flex; gap: 6px; padding: 5px; border-radius: 999px; margin: 4px 0 10px; }
+  .tabs button { flex: 1; font-size: 13px; font-weight: 600; padding: 8px 0; border-radius: 999px; color: var(--muted); transition: background .25s var(--ease), color .25s; }
+  .tabs button.on { background: var(--main); color: var(--main-ink); }
+  .seg { display: flex; margin: 0 auto 12px; width: max-content; padding: 3px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); }
+  .seg button { font-size: 12px; font-weight: 600; padding: 6px 16px; border-radius: 9px; color: var(--muted); }
+  .seg button.on { background: var(--surface2); color: var(--text); }
+  .card { padding: 14px 12px 12px; margin-bottom: 12px; }
+  .card h3 { font-size: 14px; font-weight: 700; display: flex; justify-content: space-between; align-items: baseline; padding: 0 4px; }
+  .card h3 small { font-size: 11px; color: var(--muted); font-weight: 500; }
+  .legend { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 2px 0; }
+  .legend button { display: flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 600; padding: 4px 9px 4px 6px; border-radius: 999px; background: var(--surface); border: 1px solid var(--line); color: var(--muted); transition: all .2s; }
+  .legend button i { width: 9px; height: 9px; border-radius: 50%; }
+  .legend button.on { color: var(--text); border-color: rgba(255,255,255,.35); background: var(--surface2); }
+  svg text { font-family: Poppins, sans-serif; }
+  .ln { fill: none; stroke-width: 1.6; opacity: .28; transition: opacity .25s, stroke-width .25s; stroke-linejoin: round; stroke-linecap: round; }
+  .ln.hi { opacity: 1; stroke-width: 3; }
+  .dot { transition: opacity .25s; }
+  .empty { color: var(--muted); font-size: 13px; text-align: center; padding: 40px 10px; }
+
+  /* player sheet */
+  .pl { display: flex; align-items: center; gap: 12px; padding: 2px 4px 10px; }
+  .av { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 15px; color: #06110b; flex: none; }
+  .pl b { font-size: 16px; display: block; } .pl span { font-size: 11.5px; color: var(--muted); }
+  .pl .tot { margin-left: auto; text-align: right; } .pl .tot b { font-size: 24px; font-weight: 800; }
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
+  .stats div { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 8px 4px; text-align: center; }
+  .stats b { display: block; font-size: 17px; font-weight: 800; } .stats span { font-size: 10.5px; color: var(--muted); }
+  .bars { display: flex; align-items: flex-end; gap: 3px; height: 92px; padding: 0 4px; }
+  .bars div { flex: 1; border-radius: 4px 4px 2px 2px; background: rgba(47,191,91,.55); position: relative; transition: height .4s var(--ease); }
+  .bars div.pf { background: var(--gold); }
+  .bars div.best::after { content: ''; position: absolute; inset: -2px; border-radius: 5px; box-shadow: 0 0 0 1.5px #fff; }
+  .bars-x { display: flex; gap: 3px; padding: 3px 4px 0; } .bars-x span { flex: 1; text-align: center; font-size: 8.5px; color: var(--muted); }
+  .note { font-size: 11px; color: var(--muted); text-align: center; margin-top: 8px; }
+
+  /* replay */
+  .replay { display: flex; align-items: center; gap: 10px; padding: 8px 4px 2px; }
+  .replay button.play { width: 34px; height: 34px; border-radius: 50%; background: var(--main); color: var(--main-ink); font-size: 14px; display: grid; place-items: center; flex: none; }
+  .replay input { flex: 1; accent-color: var(--main); }
+  .replay span { font-size: 12px; font-weight: 700; width: 34px; text-align: right; }
+  .race { position: relative; height: 266px; margin-top: 6px; }
+  .race .rrow { position: absolute; left: 0; right: 0; height: 34px; display: flex; align-items: center; gap: 8px; padding: 0 6px; transition: top .6s var(--ease); }
+  .race .pos { width: 16px; font-size: 13px; font-weight: 800; color: var(--muted); text-align: center; }
+  .race .av { width: 28px; height: 28px; font-size: 11px; }
+  .race .nm { width: 54px; font-size: 11.5px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .race .track { flex: 1; height: 22px; border-radius: 8px; background: var(--surface); position: relative; overflow: hidden; }
+  .race .fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 8px; transition: width .6s var(--ease); display: flex; align-items: center; justify-content: flex-end; padding-right: 7px; font-size: 11px; font-weight: 800; color: #06110b; }
+  .race .name { position: absolute; left: 8px; top: 0; bottom: 0; display: flex; align-items: center; font-size: 11px; font-weight: 700; color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,.6); z-index: 1; }
+  .race .mv { width: 26px; font-size: 10.5px; font-weight: 700; text-align: right; }
+  .up { color: var(--main); } .down { color: #ff5f6d; }
+
+  /* nav */
+  .nav { position: absolute; left: 50%; transform: translateX(-50%); bottom: 14px; width: calc(100% - 28px); height: 64px; border-radius: 999px; display: flex; justify-content: space-around; align-items: center; padding: 0 6px; z-index: 10;
+    background: rgba(20,26,22,.78); border: 1px solid var(--line); backdrop-filter: blur(16px); }
+  .nav div { display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 10px; font-weight: 600; color: var(--muted); width: 74px; }
+  .nav div.on { color: var(--main); } .nav svg { width: 21px; height: 21px; }
+  .fade { position: absolute; left: 0; right: 0; bottom: 0; height: 110px; background: linear-gradient(180deg, transparent, var(--bg) 75%); pointer-events: none; z-index: 5; }
+</style>
+</head>
+<body>
+<div class="intro">
+  <h1>Storico: due modi di metterlo nell'app</h1>
+  <p>Dati veri dell'Apertura fino alla 16ª giornata, con la giornata perfetta; nomi finti. Tocca un nome (nella legenda, nelle linee o nella gara) per evidenziarlo e aprirne la scheda. I filtri Apertura/Clausura/Generale funzionano.</p>
+  <div class="switch"><button class="on" data-show="A">Proposta A</button><button data-show="B">Proposta B</button></div>
+</div>
+<div class="row">
+  <div class="col show" id="colA">
+    <h2><b>A</b> · Dentro la Classifica</h2>
+    <p>Un interruttore "Tabella | Andamento" sotto i filtri. L'app resta con 3 sezioni; lo storico è a un tocco dalla classifica.</p>
+    <div class="phone"><div class="screen" id="A"></div><div class="fade"></div><div class="nav" id="navA"></div></div>
+  </div>
+  <div class="col" id="colB">
+    <h2><b>B</b> · Sezione "Gara"</h2>
+    <p>Una quarta sezione in basso. In cima la gara "a corsia" con il replay giornata per giornata, sotto linee, sorpassi e scheda.</p>
+    <div class="phone"><div class="screen" id="B"></div><div class="fade"></div><div class="nav" id="navB"></div></div>
+  </div>
+</div>
+
+<script>
+// Points per matchday (Apertura 1–16), computed from the real file with the perfect-matchday rule; names are invented.
+const POINTS = {"Teo":[8,5,3,5,12,5,5,7,7,7,3,6,4,5,6,3],"Fede":[8,11,6,8,1,7,7,7,5,5,6,8,14,2,3,3],"Matteo":[4,13,7,6,5,7,7,5,10,4,8,9,7,2,5,6],"Ale":[5,10,12,5,5,7,5,8,8,5,4,7,30,4,5,2],"Andrea":[9,4,11,5,11,8,7,14,7,7,10,11,9,4,5,1],"Paolo":[6,7,8,9,8,5,8,8,11,12,10,6,8,3,4,2],"Simone":[8,8,5,3,9,7,8,9,9,4,6,9,11,6,3,3]};
+const PERFECT = { Ale: [13] };
+const ME = 'Ale';
+const COLOR = { Teo: '#e5e7eb', Fede: '#fde68a', Matteo: '#fca5a5', Ale: '#2fbf5b', Andrea: '#7dd3fc', Paolo: '#bef264', Simone: '#f9a8d4' };
+const NAMES = Object.keys(POINTS);
+const N = 16;
+const el = (tag, attrs = {}, kids = []) => {
+  const svgTags = ['svg', 'path', 'line', 'circle', 'text', 'g', 'polyline', 'rect'];
+  const e = svgTags.includes(tag) ? document.createElementNS('http://www.w3.org/2000/svg', tag) : document.createElement(tag);
+  Object.entries(attrs).forEach(([k, v]) => { if (k === 'text') e.textContent = v; else if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else e.setAttribute(k, v); });
+  kids.forEach((k) => k && e.appendChild(k));
+  return e;
+};
+const cum = (n) => POINTS[n].reduce((a, p) => [...a, (a.length ? a[a.length - 1] : 0) + p], []);
+/** positions[md][name] after matchday md (1-based), ties broken by points of the latest matchday. */
+const positions = () => {
+  const out = [];
+  for (let md = 1; md <= N; md++) {
+    const order = [...NAMES].sort((a, b) => cum(b)[md - 1] - cum(a)[md - 1] || POINTS[b][md - 1] - POINTS[a][md - 1] || a.localeCompare(b));
+    out.push(Object.fromEntries(order.map((n, i) => [n, i + 1])));
+  }
+  return out;
+};
+const POS = positions();
+const ICON = {
+  giornata: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>',
+  classifica: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M7 4h10v5a5 5 0 0 1-10 0V4zM12 14v4M8 21h8M7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4"/></svg>',
+  gara: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 19l5-6 4 3 5-8 4 4"/><circle cx="8" cy="13" r="1.2"/><circle cx="17" cy="8" r="1.2"/></svg>',
+  profilo: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>',
+};
+const nav = (id, items, on) => {
+  const n = document.getElementById(id);
+  items.forEach((k) => { const d = el('div', { class: k === on ? 'on' : '' }); d.innerHTML = `${ICON[k]}<span>${k[0].toUpperCase()}${k.slice(1)}</span>`; n.appendChild(d); });
+};
+nav('navA', ['giornata', 'classifica', 'profilo'], 'classifica');
+nav('navB', ['giornata', 'classifica', 'gara', 'profilo'], 'gara');
+
+/** Builds one screen. variant: 'A' | 'B'. */
+function build(variant) {
+  const root = document.getElementById(variant);
+  const state = { phase: 'Apertura', view: 'andamento', sel: ME, md: N, timer: null };
+  const parts = {};
+  const render = () => {
+    root.replaceChildren();
+    root.appendChild(el('div', { class: 'head' }, [el('h1', { text: variant === 'A' ? 'Classifica' : 'La gara' }), el('span', { class: 'chip', text: 'Giornata 16' })]));
+    const tabs = el('div', { class: 'tabs glass' });
+    ['Generale', 'Apertura', 'Clausura'].forEach((p) => tabs.appendChild(el('button', { class: state.phase === p ? 'on' : '', text: p, onclick: () => { state.phase = p; render(); } })));
+    root.appendChild(tabs);
+    if (variant === 'A') {
+      const seg = el('div', { class: 'seg' });
+      [['tabella', 'Tabella'], ['andamento', 'Andamento']].forEach(([k, t]) => seg.appendChild(el('button', { class: state.view === k ? 'on' : '', text: t, onclick: () => { state.view = k; render(); } })));
+      root.appendChild(seg);
+      if (state.view === 'tabella') { root.appendChild(el('div', { class: 'empty', text: '(qui la classifica di oggi, con il podio, come adesso)' })); return; }
+    }
+    if (state.phase === 'Clausura') { root.appendChild(el('div', { class: 'glass card' }, [el('div', { class: 'empty', text: 'La Clausura inizia alla 20ª giornata: qui comparirà la sua gara.' })])); return; }
+    if (variant === 'B') root.appendChild(raceCard());
+    root.appendChild(lineCard());
+    root.appendChild(bumpCard());
+    root.appendChild(playerCard());
+  };
+  const select = (n) => { state.sel = n; render(); };
+
+  // ---- race with replay (B only)
+  const raceCard = () => {
+    const card = el('div', { class: 'glass card' });
+    card.appendChild(el('h3', {}, [el('span', { text: 'Chi supera chi' }), el('small', { text: 'tocca ▶ per rivedere la stagione' })]));
+    const race = el('div', { class: 'race' });
+    const max = Math.max(...NAMES.map((n) => cum(n)[N - 1]));
+    const rows = {};
+    NAMES.forEach((n) => {
+      const fill = el('div', { class: 'fill' });
+      fill.style.background = COLOR[n];
+      const row = el('div', { class: 'rrow', onclick: () => select(n) }, [
+        el('span', { class: 'pos' }), avatar(n),
+        el('span', { class: 'nm', text: n === ME ? 'Tu' : n }),
+        el('div', { class: 'track' }, [fill]),
+        el('span', { class: 'mv' }),
+      ]);
+      if (n === state.sel) row.style.filter = 'drop-shadow(0 0 6px rgba(255,255,255,.25))';
+      rows[n] = { row, fill };
+      race.appendChild(row);
+    });
+    const label = el('span');
+    const range = el('input', { type: 'range', min: 1, max: N, value: state.md });
+    const draw = () => {
+      const md = state.md;
+      NAMES.forEach((n) => {
+        const p = POS[md - 1][n]; const prev = md > 1 ? POS[md - 2][n] : p; const d = prev - p;
+        const r = rows[n];
+        r.row.style.top = `${(p - 1) * 38}px`;
+        r.row.children[0].textContent = p;
+        r.fill.style.width = `${Math.max(22, (cum(n)[md - 1] / max) * 100)}%`;
+        r.fill.textContent = cum(n)[md - 1];
+        const mv = r.row.children[4]; mv.textContent = d > 0 ? `▲${d}` : d < 0 ? `▼${-d}` : ''; mv.className = `mv ${d > 0 ? 'up' : 'down'}`;
+      });
+      label.textContent = `${md}ª`; range.value = md;
+    };
+    range.addEventListener('input', () => { state.md = Number(range.value); stop(); draw(); });
+    const play = el('button', { class: 'play', text: '▶' });
+    const stop = () => { clearInterval(state.timer); state.timer = null; play.textContent = '▶'; };
+    play.addEventListener('click', () => {
+      if (state.timer) { stop(); return; }
+      if (state.md >= N) state.md = 1;
+      play.textContent = '❚❚'; draw();
+      state.timer = setInterval(() => { if (state.md >= N) { stop(); return; } state.md += 1; draw(); }, 900);
+    });
+    card.appendChild(el('div', { class: 'replay' }, [play, range, label]));
+    card.appendChild(race);
+    setTimeout(draw, 0);
+    return card;
+  };
+
+  // ---- cumulative points lines
+  const lineCard = () => {
+    const W = 330, H = 190, L = 26, R = 10, T = 10, B = 22;
+    const max = Math.ceil(Math.max(...NAMES.map((n) => cum(n)[N - 1])) / 20) * 20;
+    const x = (md) => L + (md / N) * (W - L - R);
+    const y = (v) => T + (1 - v / max) * (H - T - B);
+    const svg = el('svg', { viewBox: `0 0 ${W} ${H}`, width: '100%' });
+    for (let v = 0; v <= max; v += 40) {
+      svg.appendChild(el('line', { x1: L, x2: W - R, y1: y(v), y2: y(v), stroke: 'rgba(255,255,255,.08)' }));
+      svg.appendChild(el('text', { x: L - 5, y: y(v) + 3, 'text-anchor': 'end', 'font-size': 8.5, fill: 'rgba(255,255,255,.45)', text: v }));
+    }
+    [1, 4, 8, 12, 16].forEach((md) => svg.appendChild(el('text', { x: x(md), y: H - 6, 'text-anchor': 'middle', 'font-size': 8.5, fill: 'rgba(255,255,255,.45)', text: `${md}ª` })));
+    const order = [...NAMES].sort((a, b) => (a === state.sel) - (b === state.sel));
+    order.forEach((n) => {
+      const c = [0, ...cum(n)];
+      const d = c.map((v, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ');
+      svg.appendChild(el('path', { d, class: `ln ${n === state.sel ? 'hi' : ''}`, stroke: COLOR[n], onclick: () => select(n) }));
+      (PERFECT[n] || []).forEach((md) => svg.appendChild(el('text', { x: x(md), y: y(c[md]) - 6, 'text-anchor': 'middle', 'font-size': 11, fill: '#ffd24a', class: 'dot', opacity: n === state.sel ? 1 : 0.35, text: '★' })));
+      if (n === state.sel) svg.appendChild(el('circle', { cx: x(N), cy: y(c[N]), r: 4, fill: COLOR[n] }));
+    });
+    const legend = el('div', { class: 'legend' });
+    [...NAMES].sort((a, b) => cum(b)[N - 1] - cum(a)[N - 1]).forEach((n) => {
+      const i = el('i'); i.style.background = COLOR[n];
+      legend.appendChild(el('button', { class: n === state.sel ? 'on' : '', onclick: () => select(n) }, [i, el('span', { text: n === ME ? 'Tu' : n })]));
+    });
+    return el('div', { class: 'glass card' }, [el('h3', {}, [el('span', { text: 'Punti giornata dopo giornata' }), el('small', { text: '★ = giornata perfetta' })]), svg, legend]);
+  };
+
+  // ---- positions over time (bump chart)
+  const bumpCard = () => {
+    const W = 330, H = 200, L = 20, R = 34, T = 12, B = 20;
+    const x = (md) => L + ((md - 1) / (N - 1)) * (W - L - R);
+    const y = (p) => T + ((p - 1) / (NAMES.length - 1)) * (H - T - B);
+    const svg = el('svg', { viewBox: `0 0 ${W} ${H}`, width: '100%' });
+    for (let p = 1; p <= NAMES.length; p++) svg.appendChild(el('text', { x: 6, y: y(p) + 3, 'font-size': 8.5, fill: 'rgba(255,255,255,.45)', text: p }));
+    [1, 4, 8, 12, 16].forEach((md) => svg.appendChild(el('text', { x: x(md), y: H - 5, 'text-anchor': 'middle', 'font-size': 8.5, fill: 'rgba(255,255,255,.45)', text: `${md}ª` })));
+    const order = [...NAMES].sort((a, b) => (a === state.sel) - (b === state.sel));
+    order.forEach((n) => {
+      const pts = POS.map((pos, i) => [x(i + 1), y(pos[n])]);
+      const d = pts.map(([a, b], i) => `${i ? 'L' : 'M'}${a.toFixed(1)},${b.toFixed(1)}`).join(' ');
+      svg.appendChild(el('path', { d, class: `ln ${n === state.sel ? 'hi' : ''}`, stroke: COLOR[n], onclick: () => select(n) }));
+      const [ex, ey] = pts[pts.length - 1];
+      const g = el('g', { onclick: () => select(n), style: 'cursor:pointer', opacity: n === state.sel ? 1 : 0.75 });
+      g.appendChild(el('circle', { cx: ex + 14, cy: ey, r: 10, fill: COLOR[n] }));
+      g.appendChild(el('text', { x: ex + 14, y: ey + 3.2, 'text-anchor': 'middle', 'font-size': 8.5, 'font-weight': 700, fill: '#06110b', text: (n === ME ? 'TU' : n.slice(0, 2).toUpperCase()) }));
+      svg.appendChild(g);
+    });
+    const p = POS[N - 1][state.sel];
+    const moves = POS.reduce((a, pos, i) => (i && pos[state.sel] < POS[i - 1][state.sel] ? a + 1 : a), 0);
+    return el('div', { class: 'glass card' }, [
+      el('h3', {}, [el('span', { text: 'Classifica nel tempo' }), el('small', { text: 'si vedono i sorpassi' })]), svg,
+      el('div', { class: 'note', text: `${state.sel === ME ? 'Tu' : state.sel}: ${p}º oggi · ${moves} sorpassi fatti in stagione` }),
+    ]);
+  };
+
+  // ---- player sheet
+  const playerCard = () => {
+    const n = state.sel; const pts = POINTS[n];
+    const best = Math.max(...pts); const bestMd = pts.indexOf(best) + 1;
+    const bars = el('div', { class: 'bars' });
+    const xs = el('div', { class: 'bars-x' });
+    pts.forEach((p, i) => {
+      const b = el('div', { class: `${(PERFECT[n] || []).includes(i + 1) ? 'pf' : ''} ${i + 1 === bestMd ? 'best' : ''}`, title: `${i + 1}ª: ${p} punti` });
+      b.style.height = `${Math.max(4, (p / 30) * 100)}%`;
+      bars.appendChild(b); xs.appendChild(el('span', { text: (i + 1) % 2 ? i + 1 : '' }));
+    });
+    const pf = (PERFECT[n] || []).length;
+    return el('div', { class: 'glass card' }, [
+      el('div', { class: 'pl' }, [avatar(n, 44), el('div', {}, [el('b', { text: n === ME ? 'Tu' : n }), el('span', { text: `${POS[N - 1][n]}º in ${state.phase === 'Generale' ? 'generale' : 'Apertura'}` })]),
+        el('div', { class: 'tot' }, [el('b', { text: cum(n)[N - 1] }), el('span', { text: 'punti' })])]),
+      bars, xs,
+      el('div', { class: 'stats' }, [
+        stat(`${best}`, `migliore (${bestMd}ª)`), stat((cum(n)[N - 1] / N).toFixed(1).replace('.', ','), 'media a giornata'), stat(pf ? `★ ${pf}` : '0', 'giornate perfette'),
+      ]),
+      el('div', { class: 'note', text: 'Barre: punti per giornata · oro = giornata perfetta · bordo = migliore' }),
+    ]);
+  };
+  const stat = (b, s) => el('div', {}, [el('b', { text: b }), el('span', { text: s })]);
+  const avatar = (n, size) => { const a = el('div', { class: 'av', text: n === ME ? 'TU' : n.slice(0, 2).toUpperCase() }); a.style.background = COLOR[n]; if (size) { a.style.width = a.style.height = `${size}px`; } return a; };
+  render();
+}
+build('A'); build('B');
+
+document.querySelectorAll('.switch button').forEach((b) => b.addEventListener('click', () => {
+  document.querySelectorAll('.switch button').forEach((x) => x.classList.toggle('on', x === b));
+  document.getElementById('colA').classList.toggle('show', b.dataset.show === 'A');
+  document.getElementById('colB').classList.toggle('show', b.dataset.show === 'B');
+}));
+</script>
+</body>
+</html>

@@ -76,6 +76,7 @@ Stati partita dell'API: SCHEDULED, TIMED, IN_PLAY, PAUSED, FINISHED, POSTPONED, 
 | `bootstrap` | matchday? | me, config, phases, players (giocatori attivi, con `avatar` link o `avatarVer`), currentMatchday, lastMatchday, giornata con partite e miei pronostici, classifiche, serverTimeUtc |
 | `getMatchday` | matchday | partite con `locked` (calcolato dal server), mio pronostico, miei punti, pronostici altrui **solo se locked**, `perfect` (punti della giornata perfetta oppure null) |
 | `getMatchdays` | from, to (al massimo 7 giornate) | `{ matchdays: [giornata, …], serverTimeUtc }`, stesso formato di `getMatchday` (precaricamento) |
+| `getHistory` | — | `{ lastMatchday, phases, players: [{ userId, nickname, points[], exact[], perfect[] }] }`: punti per giornata di ogni giocatore attivo fino all'ultima giornata con risultati (giornata perfetta inclusa), per la sezione Gara |
 | `savePrediction` | matchId, predHome, predAway | pronostico salvato (inte| `saveAvatar` | image (data URL jpeg/png/webp ≤ 40.000 caratteri; vuoto = togli) | foto profilo salvata in `Users.avatarUrl` (solo la propria) |
 | `getAvatars` | — | `{ userId: dataUrl }` delle foto caricate dall'app (chiamata solo quando cambia un `avatarVer`) |
 ri 0–20, partita non bloccata) |

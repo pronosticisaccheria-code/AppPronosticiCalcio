@@ -189,6 +189,77 @@
         <p class="note">A parità di punti conta chi ha più risultati esatti. ★ Giornata perfetta: <span x-text="bonusText"></span>.</p>
       </section>
 
+      <!-- ----- Gara ----- -->
+      <section class="page" x-show="tab === 'gara'">
+        <div class="lb-h"><h1 class="display">La gara</h1><span class="chip" x-text="`Giornata ${currentMatchday}`"></span></div>
+        <div class="tabs glass">
+          <template x-for="p in PHASES" :key="p"><button :class="{ on: garaPhase === p }" @click="setGaraPhase(p)" x-text="p"></button></template>
+        </div>
+        <div class="list" x-show="!history"><div class="skel"></div><div class="skel"></div></div>
+        <div class="empty" x-show="history && !garaData" x-text="garaEmptyText"></div>
+        <div x-show="garaData" x-effect="drawGara(garaData, garaSel)">
+          <div class="gcard glass">
+            <h3>Chi supera chi <small>tocca ▶ per rivedere la stagione</small></h3>
+            <div class="replay">
+              <button class="play" @click="playGara()" :aria-label="garaTimer ? 'Pausa' : 'Rivedi la gara'" x-text="garaTimer ? '❚❚' : '▶'"></button>
+              <input type="range" :min="garaData ? garaData.from : 1" :max="garaData ? garaData.to : 1" :value="garaMd" @input="stopGara(); garaMd = Number($event.target.value)" aria-label="Giornata">
+              <span x-text="`${garaMd}ª`"></span>
+            </div>
+            <div class="race" :style="`height:${garaRows.length * RACE_ROW}px`">
+              <template x-for="r in garaRows" :key="r.userId">
+                <button class="rrow" :class="{ sel: r.userId === garaSel }" :style="`top:${(r.pos - 1) * RACE_ROW}px`" @click="garaSel = r.userId">
+                  <span class="pos" x-text="r.pos"></span>
+                  <div class="avatar" :style="avStyle(r.nickname)"><span x-show="!pic(r.nickname)" x-text="initials(r.nickname)"></span></div>
+                  <span class="nm" x-text="me && r.userId === me.userId ? 'Tu' : r.nickname"></span>
+                  <div class="track"><div class="fill" :style="`width:${r.width}%;background:${color(r.nickname)}`" x-text="r.pts"></div></div>
+                  <span class="mv" :class="r.move > 0 ? 'up' : 'down'" x-text="r.move > 0 ? `▲${r.move}` : r.move < 0 ? `▼${-r.move}` : ''"></span>
+                </button>
+              </template>
+            </div>
+          </div>
+
+          <div class="gcard glass">
+            <h3>Andamento dei punti <small>★ = giornata perfetta</small></h3>
+            <div x-ref="garaLines"></div>
+            <div class="legend">
+              <template x-for="s in garaLegend" :key="s.userId">
+                <button :class="{ on: s.userId === garaSel }" @click="garaSel = s.userId"><i :style="`background:${color(s.nickname)}`"></i><span x-text="me && s.userId === me.userId ? 'Tu' : s.nickname"></span></button>
+              </template>
+            </div>
+          </div>
+
+          <div class="gcard glass">
+            <h3>Classifica nel tempo <small>si vedono i sorpassi</small></h3>
+            <div x-ref="garaBump"></div>
+            <div class="gnote" x-show="garaPlayer" x-text="garaPlayer ? `${garaPlayer.label}: ${garaPlayer.pos}º oggi · ${garaPlayer.overtakes} ${garaPlayer.overtakes === 1 ? 'sorpasso' : 'sorpassi'} in questa fase` : ''"></div>
+          </div>
+
+          <template x-if="garaPlayer">
+            <div class="gcard glass">
+              <div class="gpl">
+                <div class="avatar" :style="avStyle(garaPlayer.nickname)"><span x-show="!pic(garaPlayer.nickname)" x-text="initials(garaPlayer.nickname)"></span></div>
+                <div><b x-text="garaPlayer.label"></b><span x-text="`${garaPlayer.pos}º · ${garaPhase === 'Generale' ? 'classifica generale' : garaPhase}`"></span></div>
+                <div class="tot"><b class="display" x-text="garaPlayer.total"></b><span>punti</span></div>
+              </div>
+              <div class="bars">
+                <template x-for="b in garaPlayer.bars" :key="b.md">
+                  <div :class="{ pf: b.perfect, best: b.best }" :style="`height:${b.h}%`" :title="`${b.md}ª: ${b.v} punti`"></div>
+                </template>
+              </div>
+              <div class="bars-x">
+                <template x-for="b in garaPlayer.bars" :key="b.md"><span x-text="garaPlayer.bars.length <= 19 || b.md % 2 ? b.md : ''"></span></template>
+              </div>
+              <div class="gstats">
+                <div><b x-text="garaPlayer.best"></b><span x-text="`migliore (${garaPlayer.bestMd}ª)`"></span></div>
+                <div><b x-text="garaPlayer.avg"></b><span>media</span></div>
+                <div><b x-text="garaPlayer.perfect ? `★ ${garaPlayer.perfect}` : '0'"></b><span>giornate perfette</span></div>
+              </div>
+              <div class="gnote">Barre: punti per giornata · oro = giornata perfetta · bordo = migliore</div>
+            </div>
+          </template>
+        </div>
+      </section>
+
       <!-- ----- Profilo ----- -->
       <section class="page" x-show="tab === 'profilo'">
         <div class="lb-h"><h1 class="display">Profilo</h1></div>
@@ -221,6 +292,7 @@
       <nav class="nav glass">
         <button :class="{ on: tab === 'giornata' }" @click="openTab('giornata')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="16" rx="4"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span>Giornata</span></button>
         <button :class="{ on: tab === 'classifica' }" @click="openTab('classifica')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M8 4h8v5a4 4 0 01-8 0z"/><path d="M8 6H5a3 3 0 003 4M16 6h3a3 3 0 01-3 4M12 13v4M8 21h8M9 17h6"/></svg><span>Classifica</span></button>
+        <button :class="{ on: tab === 'gara' }" @click="openTab('gara')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 19l5-6 4 3 5-8 4 4"/><circle cx="8" cy="13" r="1.2"/><circle cx="17" cy="8" r="1.2"/></svg><span>Gara</span></button>
         <button :class="{ on: tab === 'profilo' }" @click="openTab('profilo')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0116 0"/></svg><span>Profilo</span></button>
       </nav>
 

@@ -57,9 +57,9 @@ Account di test: **A** admin/proprietario, **B** giocatore, **C** non in whiteli
 ## Fase 5 — Rifinitura
 - [x] 5.1 PWA (manifest, icone, service worker che mette in cache solo i file statici). Icona B e pallone 1 (`design/icons.html`); SVG generati da `tools/make-icons.js`, PNG 512 resa con Edge e ridotta a 192/180/32. Dopo modifiche al frontend non serve toccare `sw.js` (prende sempre l'ultima versione online); cambiare `VERSION` solo per svuotare la cache.
 - [x] 5.2 Pronostici altrui visibili dopo il kickoff.
-- [ ] 5.3 Storico per giocatore e grafico dei punti per giornata.
-- [ ] 5.4 Badge e statistiche.
-- [ ] 5.5 Pannello admin (sync manuale, gestione utenti).
+- [x] 5.3 Storico ("la gara"): sezione **Gara** (proposta B, `design/storico.html`), azione `getHistory`. Deciso il 2026-12-20: linee dei punti cumulati per giornata (io evidenziato, tocco = evidenzia un giocatore), classifica nel tempo con i sorpassi, scheda giocatore (punti per giornata, giornate perfette, giornata migliore), filtro Apertura/Clausura/Generale. Prima i mockup: interruttore in Classifica oppure quarta sezione.
+- [ ] 5.4 Badge e statistiche: lista e disegni da far approvare prima di scrivere codice.
+- [ ] 5.5 Pannello admin — RIMANDATO (2026-12-20): chi gestisce l'account Google modifica direttamente il foglio; idea da riprendere in futuro.
 
 ### Da fare alla ripresa (segnalati dall'utente il 2026-12-20)
 - [x] R.1 Giornata all'apertura: l'app riapre l'ultima giornata vista (es. 23) invece della corrente. Causa probabile: `refresh()` chiede il bootstrap con `matchday` = giornata mostrata, e quella risposta viene salvata come cache di avvio. Correggere: all'avvio sempre la giornata corrente (`currentMatchday`), e il bootstrap salvato deve contenere quella.
@@ -77,8 +77,8 @@ Account di test: **A** admin/proprietario, **B** giocatore, **C** non in whiteli
 - [x] 6.3 👤 Progetto Cloud + Client ID (come 2.1) → Script Properties e `config.js`.
 - [x] 6.4 👤 Deploy web app → `SCRIPT_URL` in `config.js`. Ad ogni modifica: Gestisci deployment → Nuova versione (l'URL resta uguale).
 - [x] 6.5 👤 Repo pubblico + Pages (Source: GitHub Actions).
-- [ ] 6.6 Rieseguire i criteri di accettazione delle fasi 1–4 sui nuovi account.
-- [ ] 6.7 Togliere gli accessi dello sviluppatore.
+- [x] 6.6 (prove dal telefono ok, 2026-12-20) Rieseguire i criteri di accettazione delle fasi 1–4 sui nuovi account.
+- [ ] 6.7 (in parte: vecchio repo privato, `stopSync()` sul vecchio foglio; restano vecchio foglio e progetto Cloud come riserva) Togliere gli accessi dello sviluppatore.
 
 Manutenzione: nuova stagione → `season` in Config + `syncMatches()`; nuovo amico → riga in Users; togliere un amico → active = FALSE; correggere un risultato → gol in Matches + `manualOverride` = TRUE.
 
@@ -86,6 +86,7 @@ Manutenzione: nuova stagione → `season` in Config + `syncMatches()`; nuovo ami
 
 ## Diario (la voce più recente in cima)
 
+**2026-12-20 (notte)** — 5.3 fatta: scelta la proposta B. Nuova sezione **Gara** nella barra in basso: gara a barre con replay giornata per giornata, andamento dei punti (★ giornate perfette), classifica nel tempo con i sorpassi, scheda del giocatore, filtro Generale/Apertura/Clausura. Backend: `getHistory` (calcolata dalla copia in cache, stessa regola del foglio; 8 test sui dati veri). Grafici SVG costruiti con le API del DOM (niente innerHTML). Provata con `?mock` a 375 px. Prossimo passo 👤: nuova versione del deployment; poi 5.4 (proposte di badge da approvare).
 **2026-12-20 (sera, 2)** — Fase 6 avviata: account Google e GitHub del gruppo. Foglio copiato dal nuovo account (dati inclusi), script collegato via clasp, proprietà dello script, `setup()`, progetto Cloud e Client ID nuovi, nuovo deployment. Repo nuovo `pronosticisaccheria-code/AppPronosticiCalcio` con tutta la storia; sito `https://pronosticisaccheria-code.github.io/AppPronosticiCalcio/`. Nessun montepremi (Q-06). Prossimi passi: prove della Fase 4 sui nuovi account (6.6), `stopSync()` e accessi tolti sul vecchio (6.7); poi 5.3 storico, 5.5 admin, 5.4 badge (da approvare).
 **2026-12-20 (sera)** — `testB` disattivato, `setup()` ok: non compare in classifica. Spazio pronostici portato a 5.000 righe (`setup()` aggiunge le righe, copia le formule e allarga i riferimenti della Leaderboard; 9 test). Discusso il cambio stagione (voce in Fase 6). Prossimo passo 👤: `setup()`.
 **2026-12-20 (pomeriggio, 3)** — Importazione fatta dall'utente (3 pronostici di prova ripristinati, 12 nuovi, 7 dell'account di prova tolti): classifica giusta, giornata perfetta ok. Aggiunti: stella delle giornate perfette anche sul podio; utenti con `active` = FALSE nascosti dalle classifiche (colonna A della Leaderboard scritta da `setup()`), testato sul foglio di prova. Prossimo passo 👤: `active` = FALSE per l'account di prova → `setup()`.

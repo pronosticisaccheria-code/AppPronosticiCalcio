@@ -90,7 +90,7 @@ img { display: block; }
 /* ----- bottom nav -------------------------------------------------------- */
 .nav { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(14px + var(--safe-b)); width: min(444px, calc(100vw - 36px)); height: var(--nav-h);
   border-radius: 999px; display: flex; justify-content: space-around; align-items: center; padding: 0 8px; z-index: 10; }
-.nav button { display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 10.5px; font-weight: 600; color: var(--muted); width: 84px; padding: 6px 0; transition: color .2s; }
+.nav button { display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 10.5px; font-weight: 600; color: var(--muted); width: 72px; padding: 6px 0; transition: color .2s; }
 .nav button svg { width: 22px; height: 22px; }
 .nav button.on { color: var(--main); }
 .fade-bottom { position: fixed; left: 0; right: 0; bottom: 0; height: 120px; background: linear-gradient(180deg, transparent, var(--bg) 75%); pointer-events: none; z-index: 5; }
@@ -277,3 +277,42 @@ img { display: block; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
+
+/* ----- gara (race) ------------------------------------------------------- */
+.gcard { padding: 14px 12px 12px; margin-bottom: 12px; border-radius: var(--r-lg); }
+.gcard h3 { font-size: 14px; font-weight: 700; display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding: 0 4px; }
+.gcard h3 small { font-size: 11px; color: var(--muted); font-weight: 500; text-align: right; }
+.replay { display: flex; align-items: center; gap: 10px; padding: 8px 4px 2px; }
+.replay .play { width: 34px; height: 34px; border-radius: 50%; background: var(--main); color: var(--main-ink); font-size: 13px; display: grid; place-items: center; flex: none; }
+.replay input { flex: 1; accent-color: var(--main); }
+.replay span { font-size: 12px; font-weight: 700; width: 34px; text-align: right; }
+.race { position: relative; margin-top: 6px; }
+.race .rrow { position: absolute; left: 0; right: 0; height: 34px; display: flex; align-items: center; gap: 8px; padding: 0 6px; border-radius: 12px; text-align: left; transition: top .6s var(--ease), background .2s; }
+.race .rrow.sel { background: rgba(255,255,255,.07); }
+.race .pos { width: 16px; font-size: 13px; font-weight: 800; color: var(--muted); text-align: center; flex: none; }
+.race .avatar { width: 28px; height: 28px; font-size: 11px; }
+.race .nm { width: 56px; font-size: 11.5px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: none; }
+.race .track { flex: 1; height: 22px; border-radius: 8px; background: var(--surface); overflow: hidden; }
+.race .fill { height: 100%; border-radius: 8px; transition: width .6s var(--ease); display: flex; align-items: center; justify-content: flex-end; padding-right: 7px; font-size: 11px; font-weight: 800; color: #06110b; }
+.race .mv { width: 26px; font-size: 10.5px; font-weight: 700; text-align: right; flex: none; }
+.race .mv.up { color: var(--main); } .race .mv.down { color: var(--wrong); }
+.gl { fill: none; stroke-width: 1.6; opacity: .28; transition: opacity .25s, stroke-width .25s; stroke-linejoin: round; stroke-linecap: round; cursor: pointer; }
+.gl.hi { opacity: 1; stroke-width: 3; }
+.gend { cursor: pointer; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 2px 0; }
+.legend button { display: flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 600; padding: 4px 9px 4px 6px; border-radius: 999px; background: var(--surface); border: 1px solid var(--line); color: var(--muted); transition: all .2s; }
+.legend button i { width: 9px; height: 9px; border-radius: 50%; }
+.legend button.on { color: var(--text); border-color: rgba(255,255,255,.35); background: var(--surface2); }
+.gnote { font-size: 11px; color: var(--muted); text-align: center; margin-top: 8px; }
+.gpl { display: flex; align-items: center; gap: 12px; padding: 2px 4px 10px; }
+.gpl .avatar { width: 44px; height: 44px; font-size: 15px; }
+.gpl b { font-size: 16px; display: block; } .gpl span { font-size: 11.5px; color: var(--muted); }
+.gpl .tot { margin-left: auto; text-align: right; } .gpl .tot b { font-size: 24px; font-weight: 800; }
+.bars { display: flex; align-items: flex-end; gap: 3px; height: 92px; padding: 0 4px; }
+.bars div { flex: 1; border-radius: 4px 4px 2px 2px; background: rgba(47,191,91,.55); position: relative; transition: height .4s var(--ease); }
+.bars div.pf { background: var(--gold); }
+.bars div.best::after { content: ''; position: absolute; inset: -2px; border-radius: 5px; box-shadow: 0 0 0 1.5px #fff; }
+.bars-x { display: flex; gap: 3px; padding: 3px 4px 0; } .bars-x span { flex: 1; text-align: center; font-size: 8.5px; color: var(--muted); }
+.gstats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
+.gstats div { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 8px 4px; text-align: center; }
+.gstats b { display: block; font-size: 17px; font-weight: 800; } .gstats span { font-size: 10.5px; color: var(--muted); }

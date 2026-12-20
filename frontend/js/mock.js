@@ -53,6 +53,13 @@ const ROWS = [['Andrea', 123, 22, 79, 0], ['Ale', 122, 15, 78, 1], ['Paolo', 115
 const table = (name, factor) => ({
   name, rows: ROWS.map(([n, p, e, s, b], i) => ({ pos: i + 1, nickname: n, points: Math.round(p * factor), exact: Math.round(e * factor), signs: Math.round(s * factor), bonus: factor === 1 ? b : 0, me: n === 'Ale' })),
 });
+// Points per matchday 1–16 (a real season's shape, invented names); 30 = perfect matchday.
+const HISTORY = {
+  Teo: [8, 5, 3, 5, 12, 5, 5, 7, 7, 7, 3, 6, 4, 5, 6, 3], Fede: [8, 11, 6, 8, 1, 7, 7, 7, 5, 5, 6, 8, 14, 2, 3, 3],
+  Matteo: [4, 13, 7, 6, 5, 7, 7, 5, 10, 4, 8, 9, 7, 2, 5, 6], Ale: [5, 10, 12, 5, 5, 7, 5, 8, 8, 5, 4, 7, 30, 4, 5, 2],
+  Andrea: [9, 4, 11, 5, 11, 8, 7, 14, 7, 7, 10, 11, 9, 4, 5, 1], Paolo: [6, 7, 8, 9, 8, 5, 8, 8, 11, 12, 10, 6, 8, 3, 4, 2],
+  Simone: [8, 8, 5, 3, 9, 7, 8, 9, 9, 4, 6, 9, 11, 6, 3, 3],
+};
 const leaderboard = { tables: [table('Generale', 1), table('Apertura', 1), table('Clausura', 0)] };
 const days = new Map();
 let avatars = {};
@@ -79,6 +86,15 @@ const answer = async (action, payload) => {
       return { matchdays: list, serverTimeUtc: iso(Date.now()) };
     }
     case 'getLeaderboard': return leaderboard;
+    case 'getHistory': return {
+      lastMatchday: 16,
+      phases: [{ phase: 'Apertura', fromMatchday: 1, toMatchday: 19 }, { phase: 'Clausura', fromMatchday: 20, toMatchday: 38 }],
+      players: PLAYERS.map((p) => {
+        const points = HISTORY[p.nickname] || Array.from({ length: 16 }, (_, i) => (i % 4 ? 0 : 1));
+        return { userId: p.userId, nickname: p.nickname, points, exact: points.map((v) => (v === 30 ? 3 : Math.floor(v / 5))), perfect: points.flatMap((v, i) => (v === 30 ? [i + 1] : [])) };
+      }),
+      serverTimeUtc: iso(Date.now()),
+    };
     case 'savePrediction': // 20 home goals simulates a refused save, to try the rollback
       if (payload.predHome === 20) throw new ApiError('LOCKED', 'Pronostico chiuso');
       return { ...payload, updatedAt: iso(Date.now()) };

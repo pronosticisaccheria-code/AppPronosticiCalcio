@@ -9,9 +9,11 @@ import * as realApi from './api.js';
 const MOCK = new URLSearchParams(location.search).has('mock');
 const api = MOCK ? await import('./mock.js') : realApi;
 
-const CACHE_KEY = 'psa.cache';
-const AVATAR_KEY = 'psa.avatars';
-const MDS_KEY = 'psa.mds'; // preloaded matchdays kept on the device
+// ?mock keeps its data under other keys, so fake data never shows up in the real app on the same device.
+const KEY = MOCK ? 'psa.mock.' : 'psa.';
+const CACHE_KEY = `${KEY}cache`;
+const AVATAR_KEY = `${KEY}avatars`;
+const MDS_KEY = `${KEY}mds`; // preloaded matchdays kept on the device
 const PRELOAD = 3; // matchdays preloaded before and after the one on screen
 const STALE_MS = 60000; // a preloaded matchday older than this is refreshed in the background
 const AVATAR_PX = 160;
@@ -32,6 +34,23 @@ const keyToDate = (key) => { const [y, m, d] = key.split('-').map(Number); retur
 const dateToKey = (date) => date.toISOString().slice(0, 10);
 const hash = (s) => [...String(s)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
 const sign = (a, b) => Math.sign(a - b);
+
+const HIST_KEY = `${KEY}history`; // the race (points per matchday), kept on the device
+const HIST_STALE_MS = 60000;
+const RACE_ROW = 38; // px between two rows of the race
+const REPLAY_MS = 900;
+const PHASES = ['Generale', 'Apertura', 'Clausura'];
+let garaCache = { key: '', data: null }; // computed race data, outside Alpine's reactivity
+
+/** SVG element built with DOM APIs (text always via textContent, never innerHTML). */
+const svgEl = (tag, attrs = {}, text) => {
+  const e = document.createElementNS('http://www.w3.org/2000/svg', tag);
+  Object.entries(attrs).forEach(([k, v]) => e.setAttribute(k, v));
+  if (text !== undefined) e.textContent = text;
+  return e;
+};
+const AXIS = { 'font-size': 8.5, fill: 'rgba(255,255,255,.45)' };
+const ticks = (from, to) => [...new Set([from, from + Math.round((to - from) / 3), from + Math.round((2 * (to - from)) / 3), to])];
 
 /** exact | sign | wrong for a played match, none if not played yet, miss without prediction. */
 const kindOf = (pred, m) => {
@@ -80,6 +99,15 @@ Alpine.data('app', () => ({
   saveSeq: 0,
   avatarImgs: {}, // userId -> { ver, img } pictures chosen in the app, kept on the device
   avatarEdit: null,
+  history: null, // getHistory response
+  histVer: 0,
+  histAt: 0,
+  garaPhase: 'Generale',
+  garaSel: null, // userId highlighted in the charts and shown in the player card
+  garaMd: 1, // matchday shown by the race
+  garaTimer: null,
+  PHASES,
+  RACE_ROW,
   mock: MOCK,
   QUICK,
   KIND: { exact: 'Esatto', sign: 'Segno', wrong: 'Sbagliato', miss: 'Non inserito', none: 'In attesa' },
@@ -132,6 +160,7 @@ Alpine.data('app', () => ({
     if (!this.md || this.followCurrent || this.md.matchday === md.matchday) this.showMatchday(md);
     this.view = 'main';
     if (fresh) this.preload(this.md.matchday);
+    if (fresh) { this.histAt = 0; if (this.tab === 'gara') this.loadHistory(); } // new results may change the race
   },
   setMatchday(md) {
     const sameMd = this.md && this.md.matchday === md.matchday;
@@ -258,11 +287,13 @@ Alpine.data('app', () => ({
     localStorage.removeItem(CACHE_KEY);
     localStorage.removeItem(AVATAR_KEY);
     localStorage.removeItem(MDS_KEY);
+    localStorage.removeItem(HIST_KEY);
+    this.stopGara();
     this.avatarImgs = {};
     if (window.google && window.google.accounts) window.google.accounts.id.disableAutoSelect();
     this.sheet = null; this.detail = null;
     this.showLogin(); // leave the main screen first, then clear its data
-    this.$nextTick(() => Object.assign(this, { me: null, md: null, mdCache: {}, mdAt: {}, followCurrent: true, tables: [], tab: 'giornata' }));
+    this.$nextTick(() => Object.assign(this, { me: null, md: null, mdCache: {}, mdAt: {}, followCurrent: true, tables: [], tab: 'giornata', history: null, histAt: 0, garaSel: null, garaPhase: 'Generale' }));
   },
 
   // ---------- matchday & days ----------
@@ -532,8 +563,10 @@ Alpine.data('app', () => ({
 
   // ---------- leaderboard & profile ----------
   openTab(t) {
+    if (t !== 'gara') this.stopGara();
     this.tab = t;
     scrollTo({ top: 0 });
+    if (t === 'gara') this.loadHistory();
     if (t === 'classifica' && !MOCK) {
       api.call('getLeaderboard').then((d) => { this.tables = d.tables; }).catch((e) => this.handleError(e));
     }
@@ -547,6 +580,188 @@ Alpine.data('app', () => ({
     return p ? `tutti i segni giusti in una giornata valgono ${p} punti fissi (gli esatti non si sommano)` : 'nessun bonus attivo';
   },
   perfectLabel(n) { return n === 1 ? '★ 1 perfetta' : `★ ${n} perfette`; },
+
+  // ---------- gara (race) ----------
+  setHistory(h) {
+    this.history = h;
+    this.histVer += 1;
+    this.garaMd = this.garaData ? this.garaData.to : 1;
+  },
+  loadHistory() {
+    if (!this.garaSel && this.me) this.garaSel = this.me.userId;
+    if (!this.history) {
+      try {
+        const h = JSON.parse(localStorage.getItem(HIST_KEY));
+        // a copy that does not include me belongs to someone else (or to old test data): ignore it
+        if (h && h.players && this.me && h.players.some((p) => p.userId === this.me.userId)) this.setHistory(h);
+      } catch (e) { /* no copy on the device */ }
+    }
+    if (Date.now() - this.histAt < HIST_STALE_MS) return;
+    api.call('getHistory').then((h) => {
+      this.histAt = Date.now();
+      const playing = Boolean(this.garaTimer);
+      const md = this.garaMd;
+      this.setHistory(h);
+      if (playing) this.garaMd = md; // do not jump while the replay runs
+      try { localStorage.setItem(HIST_KEY, JSON.stringify(h)); } catch (e) { /* storage full: not critical */ }
+    }).catch((e) => this.handleError(e));
+  },
+  setGaraPhase(p) {
+    this.stopGara();
+    this.garaPhase = p;
+    this.garaMd = this.garaData ? this.garaData.to : 1;
+  },
+  /** Matchday range of the chosen phase that already has results, or null. */
+  get garaRange() {
+    const h = this.history;
+    if (!h || !h.lastMatchday) return null;
+    if (this.garaPhase === 'Generale') return [1, h.lastMatchday];
+    const p = (h.phases || []).find((x) => x.phase === this.garaPhase);
+    if (!p) return null;
+    const to = Math.min(p.toMatchday, h.lastMatchday);
+    return to >= p.fromMatchday ? [p.fromMatchday, to] : null;
+  },
+  get garaEmptyText() {
+    const p = this.history && (this.history.phases || []).find((x) => x.phase === this.garaPhase);
+    return p ? `La ${p.phase} inizia alla ${p.fromMatchday}ª giornata: qui comparirà la sua gara.` : 'Ancora nessun risultato: la gara parte con la prima giornata.';
+  },
+  /** Cumulative points and positions per matchday (ties: points, then exact results, then Users order, like the leaderboard). */
+  get garaData() {
+    const r = this.garaRange;
+    if (!r) return null;
+    const key = `${this.histVer}|${r[0]}|${r[1]}`;
+    if (garaCache.key === key) return garaCache.data;
+    const [from, to] = r;
+    const series = this.history.players.map((p, idx) => {
+      const cum = []; const cumE = []; const pts = [];
+      let c = 0; let e = 0;
+      for (let md = from; md <= to; md++) {
+        c += p.points[md - 1] || 0; e += p.exact[md - 1] || 0;
+        cum.push(c); cumE.push(e); pts.push(p.points[md - 1] || 0);
+      }
+      return { userId: p.userId, nickname: p.nickname, idx, cum, cumE, pts, perfect: p.perfect.filter((m) => m >= from && m <= to) };
+    });
+    const pos = [];
+    for (let i = 0; i <= to - from; i++) {
+      const order = [...series].sort((a, b) => b.cum[i] - a.cum[i] || b.cumE[i] - a.cumE[i] || a.idx - b.idx);
+      pos.push(Object.fromEntries(order.map((s, k) => [s.userId, k + 1])));
+    }
+    garaCache = { key, data: { from, to, series, pos } };
+    return garaCache.data;
+  },
+  get garaRows() {
+    const d = this.garaData;
+    if (!d) return [];
+    const i = Math.min(Math.max(this.garaMd, d.from), d.to) - d.from;
+    const max = Math.max(1, ...d.series.map((s) => s.cum[d.to - d.from]));
+    return d.series.map((s) => {
+      const p = d.pos[i][s.userId];
+      const prev = i ? d.pos[i - 1][s.userId] : p;
+      return { userId: s.userId, nickname: s.nickname, pos: p, move: prev - p, pts: s.cum[i], width: Math.max(22, (s.cum[i] / max) * 100) };
+    });
+  },
+  get garaLegend() {
+    const d = this.garaData;
+    return d ? [...d.series].sort((a, b) => d.pos[d.to - d.from][a.userId] - d.pos[d.to - d.from][b.userId]) : [];
+  },
+  get garaPlayer() {
+    const d = this.garaData;
+    if (!d) return null;
+    const s = d.series.find((x) => x.userId === this.garaSel) || d.series[0];
+    if (!s) return null;
+    const last = d.to - d.from;
+    const best = Math.max(...s.pts);
+    const bestMd = d.from + s.pts.indexOf(best);
+    const top = Math.max(1, Number(this.config.perfectMatchdayPoints) || 0, ...d.series.flatMap((x) => x.pts));
+    return {
+      userId: s.userId,
+      nickname: s.nickname,
+      label: this.me && s.userId === this.me.userId ? 'Tu' : s.nickname,
+      total: s.cum[last],
+      pos: d.pos[last][s.userId],
+      best,
+      bestMd,
+      avg: (s.cum[last] / (last + 1)).toFixed(1).replace('.', ','),
+      perfect: s.perfect.length,
+      overtakes: d.pos.reduce((n, p, i) => (i && p[s.userId] < d.pos[i - 1][s.userId] ? n + 1 : n), 0),
+      bars: s.pts.map((v, i) => ({ md: d.from + i, v, h: Math.max(4, (v / top) * 100), perfect: s.perfect.includes(d.from + i), best: d.from + i === bestMd })),
+    };
+  },
+  playGara() {
+    const d = this.garaData;
+    if (!d) return;
+    if (this.garaTimer) { this.stopGara(); return; }
+    if (this.garaMd >= d.to) this.garaMd = d.from;
+    this.garaTimer = setInterval(() => {
+      const now = this.garaData;
+      if (!now || this.garaMd >= now.to) { this.stopGara(); return; }
+      this.garaMd += 1;
+    }, REPLAY_MS);
+  },
+  stopGara() {
+    clearInterval(this.garaTimer);
+    this.garaTimer = null;
+  },
+  /** Draws the two SVG charts (called by x-effect when the data or the highlighted player change). */
+  drawGara(d, sel) {
+    const lines = this.$refs.garaLines;
+    const bump = this.$refs.garaBump;
+    if (!lines || !bump) return;
+    lines.replaceChildren();
+    bump.replaceChildren();
+    if (!d) return;
+    const n = d.to - d.from + 1;
+    const order = [...d.series].sort((a, b) => (a.userId === sel) - (b.userId === sel)); // highlighted line on top
+    const pick = (s) => () => { this.garaSel = s.userId; };
+    const short = (s) => (this.me && s.userId === this.me.userId ? 'TU' : this.initials(s.nickname));
+
+    // cumulative points
+    {
+      const W = 330; const H = 190; const L = 26; const R = 10; const T = 12; const B = 22;
+      const max = Math.max(20, Math.ceil(Math.max(...d.series.map((s) => s.cum[n - 1])) / 20) * 20);
+      const step = max > 120 ? 40 : 20;
+      const x = (i) => L + (i / n) * (W - L - R); // i = matchdays played in the range (0 = start)
+      const y = (v) => T + (1 - v / max) * (H - T - B);
+      const svg = svgEl('svg', { viewBox: `0 0 ${W} ${H}`, width: '100%', role: 'img', 'aria-label': 'Punti giornata dopo giornata' });
+      for (let v = 0; v <= max; v += step) {
+        svg.appendChild(svgEl('line', { x1: L, x2: W - R, y1: y(v), y2: y(v), stroke: 'rgba(255,255,255,.08)' }));
+        svg.appendChild(svgEl('text', { ...AXIS, x: L - 5, y: y(v) + 3, 'text-anchor': 'end' }, String(v)));
+      }
+      ticks(d.from, d.to).forEach((md) => svg.appendChild(svgEl('text', { ...AXIS, x: x(md - d.from + 1), y: H - 6, 'text-anchor': 'middle' }, `${md}ª`)));
+      order.forEach((s) => {
+        const pts = [0, ...s.cum];
+        const path = svgEl('path', { d: pts.map((v, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' '), class: `gl ${s.userId === sel ? 'hi' : ''}`, stroke: this.color(s.nickname) });
+        path.addEventListener('click', pick(s));
+        svg.appendChild(path);
+        s.perfect.forEach((md) => svg.appendChild(svgEl('text', { x: x(md - d.from + 1), y: y(pts[md - d.from + 1]) - 6, 'text-anchor': 'middle', 'font-size': 11, fill: '#ffd24a', opacity: s.userId === sel ? 1 : 0.35 }, '★')));
+        if (s.userId === sel) svg.appendChild(svgEl('circle', { cx: x(n), cy: y(pts[n]), r: 4, fill: this.color(s.nickname) }));
+      });
+      lines.appendChild(svg);
+    }
+
+    // positions over time
+    {
+      const W = 330; const H = 30 + d.series.length * 24; const L = 18; const R = 34; const T = 12; const B = 20;
+      const x = (i) => (n === 1 ? (L + W - R) / 2 : L + (i / (n - 1)) * (W - L - R));
+      const y = (p) => T + ((p - 1) / Math.max(1, d.series.length - 1)) * (H - T - B);
+      const svg = svgEl('svg', { viewBox: `0 0 ${W} ${H}`, width: '100%', role: 'img', 'aria-label': 'Classifica nel tempo' });
+      for (let p = 1; p <= d.series.length; p++) svg.appendChild(svgEl('text', { ...AXIS, x: 4, y: y(p) + 3 }, String(p)));
+      ticks(d.from, d.to).forEach((md) => svg.appendChild(svgEl('text', { ...AXIS, x: x(md - d.from), y: H - 5, 'text-anchor': 'middle' }, `${md}ª`)));
+      order.forEach((s) => {
+        const pts = d.pos.map((p, i) => [x(i), y(p[s.userId])]);
+        const path = svgEl('path', { d: pts.map(([a, b], i) => `${i ? 'L' : 'M'}${a.toFixed(1)},${b.toFixed(1)}`).join(' '), class: `gl ${s.userId === sel ? 'hi' : ''}`, stroke: this.color(s.nickname) });
+        path.addEventListener('click', pick(s));
+        svg.appendChild(path);
+        const [ex, ey] = pts[pts.length - 1];
+        const g = svgEl('g', { class: 'gend', opacity: s.userId === sel ? 1 : 0.75 });
+        g.appendChild(svgEl('circle', { cx: ex + 15, cy: ey, r: 10, fill: this.color(s.nickname) }));
+        g.appendChild(svgEl('text', { x: ex + 15, y: ey + 3.2, 'text-anchor': 'middle', 'font-size': 8.5, 'font-weight': 700, fill: '#06110b' }, short(s)));
+        g.addEventListener('click', pick(s));
+        svg.appendChild(g);
+      });
+      bump.appendChild(svg);
+    }
+  },
 
   // ---------- ui helpers ----------
   color(id) { return COLORS[hash(id) % COLORS.length]; },

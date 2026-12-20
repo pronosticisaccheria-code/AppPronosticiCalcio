@@ -97,6 +97,53 @@ const Views = (() => {
     return { matchdays: list, serverTimeUtc: Api.nowIso() };
   };
 
+  /**
+   * Pure: points of every active player matchday by matchday, up to the last matchday with a result
+   * (same rule as the sheet: a perfect matchday is worth perfectPoints instead of its sum).
+   * exact[i] = exact results in matchday i+1 (used to break ties in the race, like the leaderboard).
+   */
+  const buildHistory = ({ matches, predictions, players, cfg }) => {
+    const played = matches.filter((m) => m.homeGoals !== null && m.awayGoals !== null);
+    const last = played.length ? Math.max(...played.map((m) => m.matchday)) : 0;
+    const byKey = new Map(predictions.map((p) => [`${p.userId}|${p.matchId}`, p]));
+    const exactPoints = Number(cfg.pointsSign) + Number(cfg.pointsExact);
+    const perfectPoints = cfg.perfectMatchdayPoints;
+    const perfectOn = perfectPoints !== '' && perfectPoints !== null && perfectPoints !== undefined;
+    const ofMatchday = Array.from({ length: last }, (_, i) => matches.filter((m) => m.matchday === i + 1));
+    return {
+      lastMatchday: last,
+      players: players.map((u) => {
+        const out = { userId: u.userId, nickname: u.nickname, points: [], exact: [], perfect: [] };
+        ofMatchday.forEach((list, i) => {
+          let sum = 0;
+          let exact = 0;
+          list.forEach((m) => {
+            const p = byKey.get(`${u.userId}|${m.matchId}`);
+            if (!p || m.homeGoals === null || m.awayGoals === null) return;
+            const pts = Number(p.points) || 0;
+            sum += pts;
+            if (pts >= exactPoints) exact += 1;
+          });
+          const valid = list.filter((m) => m.status !== 'CANCELLED');
+          const perfect = perfectOn && valid.length > 0 && valid.every((m) => {
+            const p = byKey.get(`${u.userId}|${m.matchId}`);
+            return m.homeGoals !== null && m.awayGoals !== null && Boolean(p) && Number(p.points) > 0;
+          });
+          if (perfect) out.perfect.push(i + 1);
+          out.points.push(perfect ? Number(perfectPoints) : sum);
+          out.exact.push(exact);
+        });
+        return out;
+      }),
+    };
+  };
+
+  /** getHistory: the race (players' points per matchday) for the Gara page. */
+  const history = () => {
+    const ctx = loadContext();
+    return { ...buildHistory(ctx), phases: ctx.phases, serverTimeUtc: Api.nowIso() };
+  };
+
   const bootstrap = (user, payload) => {
     const ctx = loadContext();
     const last = lastMatchday(ctx.matches);
@@ -115,5 +162,5 @@ const Views = (() => {
     };
   };
 
-  return { buildMatchday, isPerfect, matchday, bootstrap, matchdays };
+  return { buildMatchday, isPerfect, buildHistory, history, matchday, bootstrap, matchdays };
 })();

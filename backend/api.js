@@ -27,6 +27,7 @@ const Api = (() => {
     getMatchdays: (user, payload) => Views.matchdays(user, payload),
     savePrediction: (user, payload) => Predictions.save(user, payload),
     getLeaderboard: (user) => Leaderboard.read(user),
+    getHistory: () => Views.history(),
     saveAvatar: (user, payload) => Avatars.save(user, payload),
     getAvatars: () => Avatars.all(),
     adminSync: (user) => {
