@@ -145,7 +145,7 @@ const Season = (() => {
     if (closedSeasons(readStorico()).has(season)) return refuse(checkClose([], season, new Set([season])), 'chiusura');
     if (!skipSync) {
       const synced = Sync.run({ source: 'chiusura stagione' }); // last results first (takes the lock itself)
-      if (/^Errore API/.test(synced)) return refuse(`${synced} Stagione non chiusa: riprova piu tardi.`, 'chiusura');
+      if (/^(Errore API|Risposta API vecchia)/.test(synced)) return refuse(`${synced} Stagione non chiusa: riprova piu tardi.`, 'chiusura');
     }
 
     return withLock(() => {

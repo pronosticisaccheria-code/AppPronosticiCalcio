@@ -5,9 +5,11 @@
  *   (matchId..updatedAt); the formula column `phase` and Predictions formulas are never touched.
  * - Goals are written only when the match is over (FINISHED/AWARDED) and never when manualOverride is TRUE.
  *   For any other status the goals are cleared, so a CANCELLED match scores 0 for everybody.
- * - A match already FINISHED/AWARDED with goals never goes back to a not-over status (SCHEDULED, TIMED,
- *   IN_PLAY, PAUSED): the API sometimes returns stale data for a few minutes (seen 2026-12-20), and that
- *   would erase results. Status and goals are kept and the case is reported in the Log.
+ * - Stale responses: football-data sometimes serves an old copy of the season for a while, alternating with
+ *   the fresh one (seen 2026-12-20: finished matches back to TIMED). If the response brings back even one
+ *   FINISHED/AWARDED match with goals to a not-over status (SCHEDULED, TIMED, IN_PLAY, PAUSED), `plan` keeps
+ *   that row and lists it in `held`, and `run` discards the whole response (nothing written, WARN in the Log):
+ *   the next run uses a fresh copy.
  * - First run: provisional matchIds (matchday*100+n) are matched by (matchday, home, away) and replaced by
  *   the API ids, in Matches and in Predictions.matchId.
  * - On API errors nothing is written except a Log row.
@@ -212,11 +214,16 @@ const Sync = (() => {
       const predRemap = remapPredictions(predValues, result.remap);
       result.predictionsRemapped = predRemap.count;
 
+      if (result.held.length) {
+        const msg = `Risposta API vecchia, ignorata (foglio non modificato): riporta indietro ${result.held.length} partite gia finite, `
+          + `per esempio ${result.held.slice(0, 3).join('; ')}. Riprovo al prossimo giro.`;
+        if (!dryRun) Sheets.log('WARN', source, msg);
+        return msg;
+      }
+
       const report = summarize(result, api.matches.length, dryRun);
-      const warn = result.missing.length || result.held.length;
       if (dryRun || (!result.changes.length && !predRemap.count)) {
         if (!dryRun) PropertiesService.getScriptProperties().setProperty('LAST_SYNC', nowIso);
-        if (!dryRun && result.held.length) Sheets.log('WARN', source, report);
         return report;
       }
 
@@ -234,7 +241,7 @@ const Sync = (() => {
       Store.invalidate(); // results changed: points and leaderboards must be re-read
 
       PropertiesService.getScriptProperties().setProperty('LAST_SYNC', nowIso);
-      Sheets.log(warn ? 'WARN' : 'INFO', source, report);
+      Sheets.log(result.missing.length ? 'WARN' : 'INFO', source, report);
       return report;
     } finally {
       lock.releaseLock();
